@@ -1,4 +1,5 @@
 
+
 import isValidUrl from "../../core/isValidUrl";
 import Paths from "../../core/paths";
 import Enviroment from "../../core/Enviroment";
@@ -32,10 +33,8 @@ const getProfilePictureUrl = (profile) => {
     return `${Enviroment.url}/api/photos/${profile.profilePictureId}`;
   }
 
-  if (profile?.profilePic) {
-    return isValidUrl(profile.profilePic)
-      ? profile.profilePic
-      : Enviroment.blankProfile;
+  if (profile?.profilePic && isValidUrl(profile.profilePic)) {
+    return profile.profilePic;
   }
 
   return Enviroment.blankProfile;
@@ -46,22 +45,28 @@ function ProfileCircle({
   className = "",
   fontSize = "",
   includeUsername = true,
-  isGrid = false,
   size = "small",
 }) {
   const router = useIonRouter();
-  const sizeConfig = SIZES[size] || SIZES.small;
+
+  const config = SIZES[size] || SIZES.small;
   const pictureUrl = getProfilePictureUrl(profile);
+
+  const avatarStyle = {
+    width: config.width,
+    height: config.height,
+    minWidth: config.width,
+    minHeight: config.height,
+    maxWidth: config.width,
+    maxHeight: config.height,
+  };
 
   const handleNavigate = () => {
     if (!profile?.id) return;
 
     sendGAEvent(
       "Navigate",
-      `Navigate to profile:${{
-        id: profile.id,
-        username: profile.username,
-      }}`,
+      `Navigate to profile:${profile.id}`,
       profile.username,
       0,
       false
@@ -70,24 +75,14 @@ function ProfileCircle({
     router.push(Paths.profile.createRoute(profile.id));
   };
 
-  const avatarStyle = {
-    width: `${sizeConfig.width}px`,
-    height: `${sizeConfig.height}px`,
-    minWidth: `${sizeConfig.width}px`,
-    minHeight: `${sizeConfig.height}px`,
-    maxWidth: `${sizeConfig.width}px`,
-    maxHeight: `${sizeConfig.height}px`,
-  };
+  const wrapperClass = [
+    "inline-flex shrink-0 items-center",
+    className,
+  ].filter(Boolean).join(" ");
 
   if (!profile) {
     return (
-      <span
-        className={[
-          "inline-flex shrink-0 items-center",
-          className,
-        ].filter(Boolean).join(" ")}
-        aria-hidden="true"
-      >
+      <span className={wrapperClass} aria-hidden="true">
         <span
           style={avatarStyle}
           className="
@@ -102,11 +97,20 @@ function ProfileCircle({
   const username = profile.username || "Writer";
   const accessibleLabel = `View ${username}'s profile`;
 
+  const buttonClass = `
+    relative m-0 block shrink-0 overflow-hidden rounded-full
+    border-0 bg-base-soft p-0 ring-1 ring-border-soft
+    focus:outline-none focus-visible:ring-2
+    focus-visible:ring-border-focus focus-visible:ring-offset-1
+    hover:ring-2 hover:ring-base-soft/50
+    disabled:cursor-default motion-reduce:transition-none
+  `;
+
   return (
     <div
       className={[
         "inline-flex min-w-0 max-w-full shrink-0 items-center",
-        sizeConfig.gap,
+        config.gap,
         className,
       ].filter(Boolean).join(" ")}
     >
@@ -116,25 +120,16 @@ function ProfileCircle({
         disabled={!profile.id}
         aria-label={accessibleLabel}
         style={avatarStyle}
-        className="
-          relative m-0 block shrink-0 overflow-hidden rounded-full
-          border-0 bg-base-soft p-0 ring-1 ring-border-soft
-          focus:outline-none focus-visible:ring-2
-          focus-visible:ring-border-focus focus-visible:ring-offset-1
-          hover:ring-2 hover:ring-base-soft/50
-          disabled:cursor-default motion-reduce:transition-none
-        "
+        className={buttonClass}
       >
         <img
           src={pictureUrl}
           alt=""
           aria-hidden="true"
-          width={sizeConfig.width}
-          height={sizeConfig.height}
+          width={config.width}
+          height={config.height}
           loading="lazy"
-          className="
-            absolute inset-0 m-0 block h-full w-full object-cover
-          "
+          className="absolute inset-0 m-0 block h-full w-full object-cover"
           onError={(event) => {
             event.currentTarget.onerror = null;
             event.currentTarget.src = Enviroment.blankProfile;
@@ -150,15 +145,12 @@ function ProfileCircle({
           aria-label={accessibleLabel}
           className={[
             "min-w-0 max-w-full truncate",
-            "bg-transparent p-0 text-left",
-            "text-text-primary",
-            fontSize || sizeConfig.text,
+            "bg-transparent p-0 text-left text-text-primary",
+            fontSize || config.text,
             "hover:text-text-brand",
-            "focus:outline-none",
-            "focus-visible:underline",
+            "focus:outline-none focus-visible:underline",
             "focus-visible:underline-offset-2",
-            "disabled:cursor-default",
-            "motion-reduce:transition-none",
+            "disabled:cursor-default motion-reduce:transition-none",
           ].join(" ")}
         >
           {shortName(username, 20)}

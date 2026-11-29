@@ -1206,7 +1206,7 @@
     "@ionic/react" "^6.1.1"
     tslib "*"
 
-"@ionic/react@^6.1.1", "@ionic/react@6.2.5":
+"@ionic/react@^6.1.1", "@ionic/react@^6.2.5":
   version "6.2.5"
   resolved "https://registry.npmjs.org/@ionic/react/-/react-6.2.5.tgz"
   integrity sha512-dvne9iY97uCb7+Wen0cRAY0nxL+ecKAMVBK6CLWMLec6Eh8NVE3BU2tG/4ZjheNrclWCPAv20us8zLbJVIht0g==

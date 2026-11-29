@@ -4,11 +4,9 @@ import Paths from "../../core/paths";
 import { clearPagesInView } from "../../actions/PageActions.jsx";
 import { setCollectionInView, setCollections } from "../../actions/CollectionActions";
 import { useDispatch } from "react-redux";
-import { useLayoutEffect } from "react";
-// import { initGA, sendGAEvent } from "../../core/ga4.js";
+
 import { useIonRouter } from "@ionic/react";
 import shortName from "../../core/shortName.jsx";
-import styles from "../../styles/style.js";
 
 function BookListItem({ book }) {
   const dispatch = useDispatch();
@@ -34,8 +32,7 @@ function BookListItem({ book }) {
     <div
       onClick={navigateToBook}
       className={["border border-2 border-plumb-mint/30 darK:bg-surface dark:border-plumb-mintLight max-w-30 rounded-2xl h-[10em] p-4 w-[18em]"].join(" ")}
-      // className={[styles.hash.card," border border-2 border-plumb-mint/30 darK:bg-surface dark:border-plumb-mintLight max-w-30"].join(" ")}
-
+    
     >
 
       <h3 className="font-bold text-plumb-ink dark:text-plumb-surface text-lg truncate">

@@ -197,17 +197,7 @@ console.log("sTORIES:"+stories.length)
        * Clear stale room content when moving
        * from one hashtag to another.
        */
-      // dispatch(
-      //   setCollections({
-      //     collections: [],
-      //   })
-      // );
 
-      // dispatch(
-      //   setPagesInView({
-      //     pages: [],
-      //   })
-      // );
 
       try {
         const result = await dispatch(
@@ -522,22 +512,7 @@ const margin = `
                 {currentProfile && (
                   <FollowButton label={followLabel} following={following} isSelf={false}
               onClick={handleFollow}/> 
-                  // <div
-                  //   type="button"
-                  //   onClick={handleFollow}
-                  //   disabled={followPending}
-                  //   className={
-                  //     styles.button.base+" "+
-                  //     following
-                  //       ?  PRIMARY_BUTTON:SECONDARY_BUTTON
-                  //   }
-                  // >
-                  //   {followPending
-                  //     ? "..."
-                  //     : following
-                  //       ? "Following"
-                  //       : "Follow"}
-                  // </div>
+  
                 )}
 
               </div>

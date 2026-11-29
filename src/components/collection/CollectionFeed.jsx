@@ -96,7 +96,7 @@ function CollectionFeed({
     retry,
     error,
   } = usePaginatedResource({
-    cacheKey: `home-feed:${collectionId}`,
+    cacheKey: `collection-feed:${collectionId}`,
     fetcher,
     params: {
       id: collectionId,
@@ -112,7 +112,7 @@ function CollectionFeed({
   if (isLoading && items.length === 0) {
     return (
       <div className="flex justify-center py-12 text-sm text-plumb-muted dark:text-plumb-dark-muted">
-        Loading your Home...
+        Loading your room...
       </div>
     );
   }
@@ -122,9 +122,13 @@ function CollectionFeed({
   if (error && items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-12">
-        <p className="text-sm text-plumb-muted dark:text-plumb-dark-muted">
-          Couldn't load your Home.
-        </p>
+      <button
+  type="button"
+  onClick={retry}
+  className="text-sm text-plumb-mint hover:underline"
+>
+  Couldn't load more. Try again.
+</button>
 
         <button
           type="button"

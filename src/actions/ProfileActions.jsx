@@ -162,66 +162,6 @@ const uploadProfilePicture = createAsyncThunk(
   }
 );
 
-// const uploadProfilePicture = createAsyncThunk(
-//   "users/uploadProfilePicture",
-//   async ({ file }, thunkApi) => {
-//     try {
-//       if (!file) {
-//         throw new Error("No profile picture provided.");
-//       }
-
-//       if (file.size > 5 * 1024 * 1024) {
-//         throw new Error("Image exceeds the 5 MB upload limit.");
-//       }
-
-//       const result = await photoRepo.uploadProfilePicture({ file });
-
-//       if (!result?.photo?.id) {
-//         throw new Error(
-//           "The image was uploaded, but the server did not return a valid Photo ID."
-//         );
-//       }
-
-//       return {
-//         photo: result.photo,
-//         profile: result.profile,
-//       };
-//     } catch (err) {
-//       const status = err?.response?.status || err?.status;
-//       const serverMessage = err?.response?.data?.message;
-
-//       let message = serverMessage || err?.message;
-
-//       if (
-//         status === 413 ||
-//         err?.code === "LIMIT_FILE_SIZE" ||
-//         err?.code === "ERR_FR_MAX_BODY_LENGTH_EXCEEDED"
-//       ) {
-//         message = "Image is too large. Please choose an image smaller than 5 MB.";
-//       } else if (status === 401) {
-//         message = "Your session has expired. Please sign in again.";
-//       } else if (status === 403) {
-//         message = "You don't have permission to update your profile picture.";
-//       } else if (!status && !err?.response) {
-//         message =
-//           message || "Network error. Check your connection and try again.";
-//       }
-
-//       console.error("Profile picture upload error:", {
-//         status,
-//         code: err?.code,
-//         message,
-//       });
-
-//       return thunkApi.rejectWithValue({
-//         status,
-//         code: err?.code,
-//         message: message || "Unable to upload profile picture.",
-//       });
-//     }
-//   }
-// );
-
 
 const uploadPicture = createAsyncThunk(
   "users/uploadPicture",

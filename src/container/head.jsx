@@ -110,6 +110,7 @@ function PlumbHead({isWorkshop=null,buttons=[],label=null,onClick,title="Untitle
                 <div className="mt-7 flex items-center gap-3">
                  {profile && <ProfileCircle
                     profile={profile}
+                    size="medium"
                     includeUsername={true}
                   />}
                 </div>

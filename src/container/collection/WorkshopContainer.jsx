@@ -80,7 +80,7 @@ const EYEBROW = `
 const WorkshopContainer = () => {
   const dispatch = useDispatch();
   const router = useIonRouter();
-  // const { storyId } = useParams();
+
 const storyId = grabId(location.pathname)
   const isNative = DeviceCheck();
   const isMounted = useRef(true);
@@ -150,29 +150,6 @@ const {
    * Workshops
    * --------------------------------------------------------------------------
    */
-
-  // const {
-  //   items: workshops,
-  //   page: workshopPage,
-  //   setPage: setWorkshopPage,
-  //   totalPages: workshopTotalPages,
-  //   totalCount: workshopTotal,
-  // } = usePaginatedResource({
-  //   cacheKey: "collections:workshops",
-  //   fetcher: findWorkshopGroups,
-  //   pageSize: 10,
-  //   enabled: !!currentProfile?.id,
-  //   params: {
-  //     type: "feedback",
-  //     location: isGlobal ? null : location,
-  //     global: isGlobal,
-  //     radius,
-  //   },
-  //   select: (res) => ({
-  //     items: res.groups,
-  //     totalCount: res.totalCount,
-  //   }),
-  // });
 
   /*
    * --------------------------------------------------------------------------
@@ -338,7 +315,7 @@ const {
         story: page ?? null,
         storyId:storyId,
         mode:RoleType.writer,
-        // mode:id RoleType.
+   
         isGlobal,
         location:latLong,
         radius,

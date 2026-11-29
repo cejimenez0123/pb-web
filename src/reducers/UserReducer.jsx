@@ -7,8 +7,7 @@ import {    logIn ,
             setProfileInView,
             signOutAction,
             setDialog,
-            setSignedInTrue,
-            setSignedInFalse,
+            
            
             searchMultipleIndexes,
             updateProfile,
@@ -273,12 +272,7 @@ const userSlice = createSlice({
         state.recommendationsStatus = "failed";
         state.recommendationsError = action.payload;
       })
-        .addCase(setSignedInTrue.type, (state, { payload }) => {
-            state.signedIn = true
-        })
-        .addCase(setSignedInFalse.type, (state, { payload }) => {
-            state.signedIn = false
-        })
+     
         .addCase(deletePageApproval.fulfilled, (state, { payload }) => {
             const list = state.userApprovals.filter(ua => ua != null && payload.userApproval && ua.id != payload.userApproval.id)
             state.userApprovals = list

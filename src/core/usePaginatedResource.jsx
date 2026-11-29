@@ -179,24 +179,28 @@ export default function usePaginatedResource({
             skip: (requestedPage - 1) * pageSize,
             take: pageSize,
             
-            ...params,
+            ...stableParams,
             ...(normalizedSearch
               ? { search: normalizedSearch }
               : {}),
           })
         ).unwrap();
 
-        const parsed = select
-          ? select(response)
-          : {
-              items:
-                response?.items ??
-                response?.pageList ??
-                response?.collections ??
-                response?.groups ??
-                [],
-              totalCount: response?.totalCount ?? 0,
-            };
+   const selected = select
+  ? select(response)
+  : response;
+
+const parsed = {
+  items:
+    selected?.items ??
+    selected?.pageList ??
+    selected?.stories ??
+    selected?.collections ??
+    selected?.groups ??
+    [],
+  totalCount:
+    Number(selected?.totalCount) || 0,
+};
 
         dispatch(
           setPageData({

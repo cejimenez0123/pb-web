@@ -393,7 +393,6 @@ const handleBookmark = async () => {
   return (
     <>
     <div className="flex w-[100%] min-w-[240px] flex-col overflow-hidden bg-cream dark:bg-base-bgDark">
-      {/* <div className="flex flex-col overflow-hidden bg-cream dark:bg-base-bgDark"> */}
 
         {/* Add to Collection */}
         <button

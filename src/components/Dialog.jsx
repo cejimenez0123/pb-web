@@ -295,23 +295,6 @@ resetDialog()
     dark:bg-black/60
   "
 />
-          {/* <motion.div
-            aria-hidden="true"
-            onClick={()=>handleClose()}
-            // onClick={handleClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: 0.2,
-            }}
-        className="
-  fixed inset-0 z-40
-  bg-plumb-ink/40
-  backdrop-blur-sm
-  dark:bg-black/60
-"
-          /> */}
 
           {isModal ?
            (
@@ -407,15 +390,7 @@ className="
   items-end
   justify-center
 "
-    // className="
-    //   fixed
-    //   inset-x-0
-    //   top-[2dvh]
-    //   bottom-0
-    //   z-50
-    //   flex
-    //   justify-center
-    // "
+
   >
               <DialogPanel
                 dialog={dialog}

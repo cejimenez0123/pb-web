@@ -169,7 +169,8 @@ function BookDashboardItem({ book }) {
         }}
       >
         {/* HEADER */}
-        <header className={styles.dashboardItem.header}>
+        <header >
+          <div className={styles.dashboardItem.header}>
           <div className="flex flex-row w-[100%] items-start justify-between gap-4">
 
             {/* Author / owner */}
@@ -225,6 +226,15 @@ function BookDashboardItem({ book }) {
               />
             </button>
           </div>
+               </div>
+               {book.purpose && (
+          <p
+            className={`${styles.text.muted} mt-2 text-sm px-4 leading-relaxed`}
+          >
+            {book.purpose}
+          </p>
+        )}
+   
         </header>
 
         {/* TITLE */}

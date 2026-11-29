@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Geolocation } from "@capacitor/geolocation";
 import { Capacitor } from "@capacitor/core";
-import { IonContent, IonLoading, useIonRouter } from "@ionic/react";
+import { IonContent, IonLoading, useIonRouter , useIonAlert} from "@ionic/react";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import {
  
@@ -13,6 +13,9 @@ import {
 
   signOutAction,
 } from "../actions/UserActions";
+import { FirebaseMessaging } from "@capacitor-firebase/messaging";
+import { Preferences } from "@capacitor/preferences";
+
 import { getPhoto } from "../actions/PhotoActions.jsx";
 import { updateProfile } from "../actions/UserActions";
 
@@ -144,6 +147,13 @@ const ALLOWED_PROFILE_PICTURE_TYPES = [
 
 export default function SettingsContainer() {
   const dispatch = useDispatch();
+  const [presentAlert] = useIonAlert();
+
+const [notificationPermission, setNotificationPermission] = useState("unknown");
+const [notificationLoading, setNotificationLoading] = useState(false);
+
+const isNative = Capacitor.isNativePlatform();
+const platform = Capacitor.getPlatform();
   const router = useIonRouter();
 const [previewUrl, setPreviewUrl] = useState(null);
   const { openDialog, closeDialog } = useDialog();
@@ -181,33 +191,7 @@ useEffect(() => {
     }
   }, [currentProfile, router]);
 
-  // Load profile information into the form.
-  // useEffect(() => {
-  //   if (!currentProfile) return;
 
-  //   const pic = currentProfile.profilePic;
-
-  //   setForm({
-  //     username: currentProfile.username ?? "",
-  //     selfStatement: currentProfile.selfStatement ?? "",
-  //     isPrivate: currentProfile.isPrivate ?? false,
-  //     writingSprintSlots: currentProfile.writingSprintSlots ?? [],
-  //     profilePicture: pic ?? "",
-  //     location: {
-  //       latitude: currentProfile.location?.latitude ?? null,
-  //       longitude: currentProfile.location?.longitude ?? null,
-  //       city: currentProfile.location?.city ?? "",
-  //     },
-  //   });
-
-  //   if (pic) {
-  //     setPictureUrl(
-  //       pic.includes("http") ? pic : Enviroment.imageProxy(pic)
-  //     );
-  //   } else {
-  //     setPictureUrl(DEFAULT_PICTURE);
-  //   }
-  // }, [currentProfile]);
   const storedPhotoId = currentProfile?.profilePictureId;
 
 useEffect(() => {
@@ -309,7 +293,129 @@ useEffect(() => {
       };
     });
   };
+const refreshNotificationPermission = async () => {
+  if (!isNative) return;
 
+  try {
+    const permission = await FirebaseMessaging.checkPermissions();
+    setNotificationPermission(permission.receive);
+  } catch (error) {
+    console.error("Unable to check notification permission:", error);
+  }
+};
+
+useEffect(() => {
+  refreshNotificationPermission();
+}, [isNative]);
+
+const showNotificationSettingsInstructions = async () => {
+  const steps =
+    platform === "ios"
+      ? [
+          "Open your device's Settings.",
+          "Find Plumbum under Apps.",
+          "Tap Notifications.",
+          "Turn on Allow Notifications."
+        ]
+      : [
+          "Open your device's Settings.",
+          "Go to Apps and select Plumbum.",
+          "Tap Notifications.",
+          "Turn on Allow notifications."
+        ];
+
+  await presentAlert({
+    header: "Enable Plumbum Notifications",
+    message:
+      "To receive notifications, enable them in your device settings:\n\n" +
+      steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
+    buttons: ["Got it"]
+  });
+};
+
+const handleEnableNotifications = async () => {
+  if (!isNative || notificationLoading) return;
+
+  setNotificationLoading(true);
+
+  try {
+    let permission = await FirebaseMessaging.checkPermissions();
+
+    if (permission.receive !== "granted") {
+      permission = await FirebaseMessaging.requestPermissions();
+    }
+
+    if (permission.receive !== "granted") {
+      setNotificationPermission(permission.receive);
+      await showNotificationSettingsInstructions();
+      return;
+    }
+
+    await FirebaseMessaging.register();
+
+    const { token } = await FirebaseMessaging.getToken();
+
+    if (!token) {
+      throw new Error("Unable to retrieve your device notification token.");
+    }
+
+    await Preferences.set({
+      key: "deviceToken",
+      value: token
+    });
+
+    const { value: authToken } = await Preferences.get({
+      key: "token"
+    });
+
+    const headers = {
+      "Content-Type": "application/json"
+    };
+
+    if (
+      authToken &&
+      authToken !== "undefined" &&
+      authToken !== "null"
+    ) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const response = await fetch(
+      `${Enviroment.url}/profile/device-token`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          token,
+          platform
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Device registration failed: ${response.status}`
+      );
+    }
+
+    setNotificationPermission("granted");
+
+    showAlert({
+      message: "Notifications enabled!",
+      type: AlertType.success
+    });
+  } catch (error) {
+    console.error("Unable to enable notifications:", error);
+
+    showAlert({
+      message:
+        error?.message || "Unable to enable notifications.",
+      type: AlertType.error
+    });
+  } finally {
+    setNotificationLoading(false);
+  }
+};
   // Use the device's current location.
   const handleUseCurrentLocation = async () => {
     setLocationLoading(true);
@@ -410,42 +516,6 @@ const handleSubmit = async () => {
   setFile(null);
   setPreviewUrl(null);
 }
-    // if (file) {
-    //   const upload = await dispatch(
-    //     uploadProfilePicture({ file })
-    //   ).unwrap();
-
-    //   if (!upload?.photo?.id) {
-    //     throw new Error("Invalid profile picture upload response.");
-    //   }
-
-    //   pictureUploaded = true;
-
-    //   // The backend has already associated the picture
-    //   // with the authenticated profile.
-    //   const uploadedUrl =
-    //     upload.profile?.profilePic || upload.photo.url;
-
-    //   if (uploadedUrl) {
-    //     setPictureUrl(
-    //       uploadedUrl.includes("http")
-    //         ? uploadedUrl
-    //         : Enviroment.imageProxy(uploadedUrl)
-    //     );
-
-    //     setForm((prev) => ({
-    //       ...prev,
-    //       profilePicture: uploadedUrl,
-    //     }));
-    //   }
-
-    //   // Do not upload the same picture again if the
-    //   // subsequent profile details update fails.
-    //   setFile(null);
-    //   setPreviewUrl(null);
-    // }
-
-    // Do not send profilePictureId here.
 const result = await dispatch(
   updateProfile({
     username: form.username,
@@ -486,36 +556,7 @@ const result = await dispatch(
 
 
 
-//     setForm((prev) => ({
-//       ...prev,
-//       profilePicture: null,
-//     }));
-
-//     setFile(null);
-
-//     showAlert({
-//       message: "Profile updated",
-//       type: AlertType.success,
-//     });
-
-//   } catch (err) {
-//     // console.log("Profile update failed:", err);
-
-//     if(err.status){
-//       showAlert({message:"File may be too large",type:AlertType.error})
-    
-//     }else{
-      
-//     showAlert({
-//       message: err?.message || "Update failed",
-//       type: AlertType.error,
-//     });
-//   }
-//   } finally {
-//     setSaving(false);
-//   }
-// };
-  const handleShowBlocked = () => {
+const handleShowBlocked = () => {
     openDialog({
       title: "Blocked Users",
       text: () => (
@@ -953,7 +994,78 @@ accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
               }
             />
           </div>
+{/* Notifications */}
+<section
+  className="
+    space-y-3 rounded-xl border p-4
+    border-plumb-borderStrong bg-plumb-surface
+    dark:border-plumb-darkBorderStrong
+    dark:bg-plumb-dark-elevated
+  "
+>
+  <div>
+    <h3 className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
+      Notifications
+    </h3>
 
+    <p className="mt-1 text-sm leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
+      Stay updated on your application, community activity, and Plumbum.
+    </p>
+  </div>
+
+  {!isNative ? (
+    <p className="text-sm text-plumb-muted dark:text-plumb-darkMuted">
+      Push notifications are available in the Plumbum mobile app.
+    </p>
+  ) : (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-plumb-text dark:text-plumb-darkText">
+          Notification permission
+        </span>
+
+        <span
+          className={`
+            text-sm font-medium
+            ${
+              notificationPermission === "granted"
+                ? "text-plumb-mint"
+                : "text-plumb-muted dark:text-plumb-darkMuted"
+            }
+          `}
+        >
+          {notificationPermission === "granted"
+            ? "Enabled"
+            : notificationPermission === "unknown"
+              ? "Checking..."
+              : "Not enabled"}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleEnableNotifications}
+        disabled={notificationLoading}
+        className={`
+          btn w-full rounded-xl
+          border-plumb-borderStrong
+          bg-plumb-surface text-plumb-text
+          hover:bg-plumb-elevated
+          dark:border-plumb-darkBorderStrong
+          dark:bg-plumb-dark-surface
+          dark:text-plumb-darkText
+          ${BUTTON_FOCUS}
+        `}
+      >
+        {notificationLoading
+          ? "Enabling..."
+          : notificationPermission === "granted"
+            ? "Refresh Notification Registration"
+            : "Enable Notifications"}
+      </button>
+    </>
+  )}
+</section>
           {/* Writing Windows */}
           <fieldset className="form-control space-y-3">
             <legend className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">

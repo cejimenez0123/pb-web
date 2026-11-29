@@ -1,6 +1,6 @@
 import "./App.css";
 
-import { connect, useDispatch, useSelector } from "react-redux";
+import {  useDispatch, useSelector } from "react-redux";
 import {
   useCallback,
   useEffect,
@@ -32,17 +32,14 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { SplashScreen } from "@capacitor/splash-screen";
 
-import { useMediaQuery } from "react-responsive";
 
 import {
   getCurrentProfile,
   setAuthResolved,
-  setSignedInFalse,
-  setSignedInTrue,
+ 
 } from "./actions/UserActions";
 
-import { getPublicStories } from "./actions/PageActions.jsx";
-import { getPublicLibraries } from "./actions/LibraryActions.jsx";
+
 import { fetchNotifcations } from "./actions/ProfileActions.jsx";
 
 import Context from "./context";
@@ -74,11 +71,10 @@ import FeedbackContainer from "./container/FeedbackContainer.jsx";
 import LinksContainer from "./container/LinksContainer.jsx";
 import MyProfileContainer from "./container/MyProfileContainer";
 import NotFound from "./container/NotFound.jsx";
-import OnboardingContainer from "./container/OnboardingContainer.jsx";
+import ApplyContainer from "./container/ApplyContainer.jsx";
 import PrivacyNoticeContrainer from "./container/PrivacyNoticeContainer.jsx";
 import SettingsContainer from "./container/SettingsContainer";
 import TermsContainer from "./container/TermsContainer.jsx";
-
 import AddStoryToCollectionContainer from "./container/collection/AddStoryToCollection";
 import AddToCollectionContainer from "./container/collection/AddToCollection";
 import CollectionContainer from "./container/collection/CollectionContainer";
@@ -100,6 +96,7 @@ import AppNavigationChrome from "./components/AppNavigationChrome.jsx";
 import useTermsAcceptance from "./core/useTermsAcceptance.jsx";
 import ContentHubContainer from "./container/ContentHubContainer.jsx";
 import styles from "./styles/style.js";
+import usePushNotificationListener from "./domain/usecases/usePushNotificationListener.jsx";
 
 const GOOGLE_MAPS_LIBRARIES = ["places"];
 
@@ -115,7 +112,7 @@ function LoadingPlaceholder() {
   );
 }
 function PushNotificationHandler() {
-  usePushNotificationListenerSafely();
+  usePushNotificationListener();
 
   const isNative = Capacitor.isNativePlatform();
   const history = useHistory();
@@ -182,9 +179,7 @@ function PushNotificationHandler() {
 
   return null;
 }
-function usePushNotificationListenerSafely() {
-  return null;
-}
+
 
 function App(props) {
   const dispatch = useDispatch();
@@ -198,22 +193,6 @@ function App(props) {
 
 
   const isNative = Capacitor.isNativePlatform();
-
-  // const isMobile = useMediaQuery({
-  //   query: "(max-width: 480px)",
-  // });
-
-  // const isTablet = useMediaQuery({
-  //   query: "(min-width: 481px) and (max-width: 1199px)",
-  // });
-
-  const isDesktop = useMediaQuery({
-    query: "(min-width: 1200px)",
-  });
-
-  const isHorizPhone = useMediaQuery({
-    query: "(min-width: 800px)",
-  });
 
   
 
@@ -521,7 +500,7 @@ function RootRoute() {
                         showBackbutton={false}
                         presentHeader={false}
                       >
-                        <OnboardingContainer />
+                        <ApplyContainer />
                       </PageWrapper>
                     )}
                   />
@@ -534,10 +513,7 @@ function RootRoute() {
                         presentHeader={false}
                       >
                         <LogInContainer
-                          currentProfile={
-                            currentProfile
-                          }
-                          logIn={props.logIn}
+                        
                         />
                       </PageWrapper>
                     )}
@@ -845,7 +821,7 @@ function RootRoute() {
                     render={() => (
                       <PageWrapper>
                         <PageViewContainer
-                          page={props.pageInView}
+                          // page={props.pageInView}
                         />
                       </PageWrapper>
                     )}
@@ -907,37 +883,5 @@ function RootRoute() {
 
 
 
-function mapDispatchToProps(dispatch) {
-  return {
-    getPublicLibraries: () =>
-      dispatch(getPublicLibraries()),
-
-    getPublicStories: () =>
-      dispatch(getPublicStories()),
-
-    setSignedInTrue: () =>
-      dispatch(setSignedInTrue()),
-
-    setSignedInFalse: () =>
-      dispatch(setSignedInFalse()),
-  };
-}
-
-function mapStateToProps(state) {
-  return {
-    profile: state.users.profileInView,
-    signedIn: state.users.signedIn,
-    currentProfile: state.users.currentProfile,
-    pageInView: state.pages.pageInView,
-    pagesInView: state.pages.pagesInView,
-    bookLoading: state.books.loading,
-    userLoading: state.users.loading,
-  };
-}
-
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps
-)(App);
-
+export default App
 

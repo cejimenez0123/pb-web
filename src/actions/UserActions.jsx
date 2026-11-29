@@ -4,33 +4,69 @@ import authRepo from "../data/authRepo";
 import profileRepo from "../data/profileRepo";
 import { Preferences } from "@capacitor/preferences";
 import algoliaRepo from "../data/algoliaRepo";
+import { Capacitor } from "@capacitor/core";
+async function associateCurrentDevice() {
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    const { value: deviceToken } = await Preferences.get({
+      key: "deviceToken",
+    });
+
+    if (!deviceToken) return;
+
+    await authRepo.associateDeviceToken({ token: deviceToken });
+  } catch (error) {
+    // Device association should never prevent a successful login.
+    console.error("DEVICE_ASSOCIATION_ERROR:", error);
+  }
+}
 
 const logIn = createAsyncThunk(
-  'users/logIn',
+  "users/logIn",
   async (params, thunkApi) => {
     try {
-      const { uId, email, password, idToken, provider, isNative } = params;
+      const { uId, email, password, idToken, provider } = params;
 
       const body = {
         uId,
         email,
         password,
-        idToken:       provider === 'google' ? idToken : null,
-        identityToken: provider === 'apple'  ? idToken : null,
+        idToken: provider === "google" ? idToken : null,
+        identityToken: provider === "apple" ? idToken : null,
       };
 
       const authData = await authRepo.startSession(body);
       const { token } = authData;
-      await Preferences.set({ key: "token", value: token });
-         return { token, profile: authData.profile, user: authData.user, termsCurrent: authData.termsCurrent }
+
+      // Save the authenticated session before associating the device.
+      await Preferences.set({
+        key: "token",
+        value: token,
+      });
+
+      // Associate this native device with the logged-in user.
+      // Failure here must not interrupt login.
+      await associateCurrentDevice();
+
+      return {
+        token,
+        profile: authData.profile,
+        user: authData.user,
+        termsCurrent: authData.termsCurrent,
+      };
     } catch (error) {
-      // Extract the useful parts from the axios error
-      const status  = error?.response?.status;
-      const message = error?.response?.data?.message || error?.message || "Unknown error";
+      const status = error?.response?.status;
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Unknown error";
+
       return thunkApi.rejectWithValue({ status, message });
     }
   }
 );
+
 
 const acceptTerms = createAsyncThunk(
     "user/acceptTerms",
@@ -50,8 +86,7 @@ const referSomeone =createAsyncThunk('users/referral',async (params,thunkApi)=>{
 const signOutAction = createAsyncThunk('users/signOut',async (params,thunkApi)=>{
     try{
        await Preferences.clear()
-    
-  //  await signOut(auth)
+
    return 
     }catch(err){
       
@@ -171,53 +206,6 @@ const setMainLoading = createAction("books/setCollectionInView", (params)=> {
     }
   }
 );
-// const signUp = createAsyncThunk(
-//     'users/signUp',
-//     async (params,thunkApi) => {
-//          const { email, referralToken, writingSprintSlots, idToken, googleId, frequency, password, username, profilePicture, selfStatement, privacy } = params
-
-//       try {
-        
-
-// let data = await profileRepo.register({
-//   uId: "",
-//   idToken,
-//   writingSprintSlots,
-//   frequency,
-//   referralToken,  // ← renamed
-//   email,
-//   password,
-//   username,
-//   profilePicture,
-//   selfStatement,
-//   privacy
-// })
-           
-//           if (!privacy) {
-//             const {profile}= data
-//     try {
-//       await algoliaRepo.saveObject("profile", {
-//         objectID: profile.id,
-//         username: profile.username,
-//         selfStatement: profile.selfStatement,
-//         profilePic: profile.profilePic,
-//       });
-//     } catch (err) {
-//       return thunkApi.rejectWithValue(err);
-//     }
-//   }
-            
-//       return {
-      
-//             profile:data.profile
-            
-//       }
-//     } catch (error){
-//       return thunkApi.rejectWithValue(error);
-//     }
-//   }
-// );
-
 
 const searchMyWork = createAsyncThunk(
   "users/searchMyWork",
@@ -293,14 +281,7 @@ let data =await authRepo.appleSignIn(params)
   
 })
 
-const setSignedInTrue = createAction("users/setSignedInTrue", async(params)=>{
- return
-}
-)
-const setSignedInFalse = createAction("users/setSignedInFalse", async(params)=>{
-  return
- }
- )
+
 const updateSubscription= createAsyncThunk("users/updateSubscription", async (params,thunkApi)=>{
  
   const data = await authRepo.updateSubscription(params)
@@ -407,19 +388,6 @@ const fetchProfile = createAsyncThunk(
   }
 );
 
-// const deletePicture = createAsyncThunk("users/deletePicture",async (params,thunkApi)=>{
-//   try {
-//     const {fileName}=params
-//     const imageRef = ref(storage, fileName); // Create a reference to the file
-//     await deleteObject(imageRef); // Delete the file
-//     return{message:"Success delete"}
-//   } catch (error) {
-    
-//     console.error('Error deleting file:', error);
-//        return{message:error.message}
-//   }
-// })
-
 
 const deleteUserAccounts = createAsyncThunk("users/deleteUserAccounts",async (params,thunkApi)=>{
 
@@ -462,8 +430,7 @@ export {logIn,
        
         deleteUserAccounts,
         setEvents,
-        setSignedInTrue,
-        setSignedInFalse,
+     
         setDialog,
 
         searchMultipleIndexes,

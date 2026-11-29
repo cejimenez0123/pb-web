@@ -283,16 +283,7 @@ async deleteStoryToCollection({ stId }) {
       
         return res.data
     }
-    // async postProfileToCollection({collection,type,token}){
-    //       const headers = await this.getAuthHeaders()
-    //     const res = await axios.post(this.url+"/home",{collection,type},{
-    //         headers:headers
-    //     })
-  
-    //     return res.data
 
-    // }
- 
     async recommendedColCollections({ colId, skip = 0, take = 10, type } = {}) {
   const res = await axios.get(`${this.url}/${colId}/recommendations`, {
     params: { skip, take, ...(type && { type }) }
@@ -308,13 +299,7 @@ async recommendations({ skip = 0, take = 20 } = {}) {
   });
   return res.data;
 }
-    // async recommendations(){
-    //     const res = await axios.get(this.url+"/recommendations",{headers:{
-    //         Authorization:"Bearer "+(await Preferences.get({key:"token"})).value
-    //     }})
 
-    //     return res.data
-    // }
     async recommendedStories({colId}){
         const res = await axios.get(this.url+"/"+colId+"/story/recommendations",{headers:{
          Authorization:"Bearer "+(await Preferences.get({key:"token"})).value

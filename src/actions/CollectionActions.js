@@ -208,23 +208,8 @@ const deleteStoryFromCollection = createAsyncThunk(
 }
  })
 
-//  const fetchCollectionFeedStories = createAsyncThunk(
-//   "collection/feedStories",
-//   async ({ id, skip = 0, take = 20 }, thunkApi) => {
-//     try {
-//       const data = await collectionRepo.fetchCollectionFeedStories({ id, skip, take });
-//       return {
-//         items: data.items,
-//         totalCount: data.totalCount,
-//       };
-//     } catch (e) {
-//       console.log("FETCH COLLECTION FEED STORIES ERROR:", e);
-//       return thunkApi.rejectWithValue(e?.response?.data || e.message);
-//     }
-//   }
-// );
 
- const fetchCollectionFeed = createAsyncThunk(
+const fetchCollectionFeed = createAsyncThunk(
   "collection/fetchCollectionFeed",
   async (
     { id, skip = 0, take = 12 },
@@ -238,8 +223,10 @@ const deleteStoryFromCollection = createAsyncThunk(
       });
 
       return {
-        items: data.items ?? [],
-        totalCount: data.totalCount ?? 0,
+        items: data?.items ?? [],
+        totalCount: Number(data?.totalCount) || 0,
+        skip,
+        take,
       };
     } catch (error) {
       console.error(
@@ -602,7 +589,7 @@ export {
     getRecommendedCollectionStory,
     getRecommendedCollectionsProfile,
     setCollections,
-    // fetchCollectionFeedStories,
+
     fetchCollectionFeed,
     fetchCollectionFeedSubCollections,
     getProfileCollections,

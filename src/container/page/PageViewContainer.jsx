@@ -47,11 +47,13 @@ export default function PageViewContainer() {
   const { showAlert } = useAlert();
   const pathname = location.pathname
 const id = grabId(pathname)
-
+const page = useSelector(
+  (state) => state.pages.pageInView
+);
   const dispatch = useDispatch();
   const router = useIonRouter();
   const currentProfile = useSelector((state) => state.users.currentProfile);
-  const page = useSelector((state) => state.pages.pageInView);
+
 
 const { canSee, canAdd, canEdit } = useMemo(
   () => computePermissions(page, currentProfile, STORY_CONFIG),

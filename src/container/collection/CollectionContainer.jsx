@@ -20,9 +20,8 @@ import {
   deleteCollectionFromCollection,
   fetchCollection,
   fetchCollectionProtected,
-  setCollections,
+  fetchCollectionFeed,
 } from "../../actions/CollectionActions";
-
 import {
   deleteCollectionRole,
   postCollectionRole,
@@ -57,6 +56,8 @@ import InsideRoom from "../../components/collection/InsideRoom.jsx";
 import { Capacitor } from "@capacitor/core";
 import grabId from "../../core/grabId.jsx";
 import { useMediaQuery } from "react-responsive";
+import CollectionFeed from "../../components/collection/CollectionFeed.jsx";
+import MemberTab from "../../components/room/MemberTab.jsx";
 
 // ---------------------------------------------------------
 // Layout
@@ -116,10 +117,11 @@ const router = useIonRouter()
   );
 let works = []
 let rooms = []
-if(collection.storyIdList || collection.childCollections){
-works = collection?.storyIdList?.map(s=>s?.story)
- rooms = collection?.childColletions?.map(t=>t?.childCollection)??[]
-}
+
+// if(collection.storyIdList || collection.childCollections){
+// works = collection?.storyIdList?.map(s=>s?.story)
+//  rooms = collection?.childColletions?.map(t=>t?.childCollection)??[]
+// }
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState(TABS.INSIDE);
@@ -524,266 +526,8 @@ const handleUnfollow = async () => {
     actionLock.current = false;
   }
 };
-  // const handleFollow = async () => {
-  //   if (actionLock.current) return;
 
-  //   actionLock.current = true;
 
-  //   try {
-  //     if (!currentProfile || !isCurrentCollection) {
-  //       showAlert({
-  //         message: "Please sign in",
-  //         type: AlertType.error,
-  //       });
-
-  //       return;
-  //     }
-
-  //     let followRole =
-  //       collection.followersAre ??
-  //       RoleType.commenter;
-
-  //     if (
-  //       currentProfile.id ===
-  //       collection.profileId
-  //     ) {
-  //       followRole = RoleType.editor;
-  //     }
-
-  //     const result = await dispatch(
-  //       postCollectionRole({
-  //         type: followRole,
-  //         profileId: currentProfile.id,
-  //         collectionId: collection.id,
-  //       })
-  //     );
-
-  //     checkResult(
-  //       result,
-  //       () => {
-  //         setFollowing(true)
-  //         showAlert({
-  //           message:
-  //             "You are now following this room.",
-  //           type: AlertType.success,
-  //         });
-  //       },
-  //       (error) => {
-  //         showAlert({
-  //           message:
-  //             error?.message ||
-  //             "Unable to follow this room.",
-  //           type: AlertType.error,
-  //         });
-  //       }
-  //     );
-  //   } catch (error) {
-  //     showAlert({
-  //       message:
-  //         error?.message ||
-  //         "Unable to follow this room.",
-  //       type: AlertType.error,
-  //     });
-  //   } finally {
-  //     actionLock.current = false;
-  //   }
-  // };
-
-  // -------------------------------------------------------
-  // Unfollow
-  // -------------------------------------------------------
-
-  // const handleUnfollow = async () => {
-  //   if (
-  //     currentProfile?.id ===
-  //     collection?.profile?.id
-  //   ) {
-  
-  //     showAlert({
-  //       message:
-  //         "This is yours — you cannot unfollow your own room.",
-  //       type: AlertType.error,
-  //     });
-
-  //     return;
-  //   }
-
-  //   if (!currentProfile || !role) {
-  //     showAlert({
-  //       message: "Please sign in",
-  //       type: AlertType.error,
-  //     });
-
-  //     return;
-  //   }
-
-  //   try {
-  //     const result = await dispatch(
-  //       deleteCollectionRole({
-  //         id,
-  //         role,
-  //       })
-  //     );
-
-  //     checkResult(
-  //       result,
-  //       () => {
-  //         showAlert({
-  //           message: "Unfollowed room.",
-  //           type: AlertType.success,
-  //         });
-  //       },
-  //       (error) => {
-  //         showAlert({
-  //           message:
-  //             error?.message ||
-  //             "Unable to unfollow this room.",
-  //           type: AlertType.error,
-  //         });
-  //       }
-  //     );
-  //   } catch (error) {
-  //     showAlert({
-  //       message:
-  //         error?.message ||
-  //         "Unable to unfollow this room.",
-  //       type: AlertType.error,
-  //     });
-  //   }
-  //       setFollowing(false)
-  // };
-
-  // -------------------------------------------------------
-  // Bookmark / Archive state
-  // -------------------------------------------------------
-
-  // const initBookmarked = useMemo(() => {
-  //   if (!isCurrentCollection || !homeCol) {
-  //     return null;
-  //   }
-
-  //   return (
-  //     collection.parentCollections?.find(
-  //       (item) =>
-  //         item.parentCollectionId === homeCol.id
-  //     ) || null
-  //   );
-  // }, [
-  //   collection,
-  //   isCurrentCollection,
-  //   homeCol,
-  // ]);
-// const [isBookmarked,setIsBookmarked]=useState(initBookmarked)
-  // const initArchived = useMemo(() => {
-  //   if (!isCurrentCollection || !archiveCol) {
-  //     return null;
-  //   }
-
-  //   return (
-  //     collection.parentCollections?.find(
-  //       (item) =>
-  //         item.parentCollectionId === archiveCol.id
-  //     ) || null
-  //   );
-  // }, [
-  //   collection,
-  //   isCurrentCollection,
-  //   archiveCol,
-  // ]);
-// const [isArchived,setIsArchived]=useState(initArchived)
-  // -------------------------------------------------------
-  // Save / unsave Home
-  // -------------------------------------------------------
-
-  // const handleBookmark = async () => {
-  //   // const tcid = collection.parentCollections?.find(
-  //   //     (item) =>
-  //   //       item.parentCollectionId === homeCol.id
-  //   //   ).id
-  //   //       const archive =
-  //     let homeCol = currentProfile.profileToCollections.find(
-  //       (col) => col.type === "home"
-  //     )
-
-  //   if (!currentProfile) {
-  //     showAlert({
-  //       message: "Please sign in",
-  //       type: AlertType.error,
-  //     });
-
-  //     return;
-  //   }
-
-  //   if (!homeCol || !isCurrentCollection) {
-  //     return;
-  //   }
-
-  //   setBookmarkLoading(true);
-
-  //   try {
-  //     if (!isBookmarked) {
-  //       const result = await dispatch(
-  //         addCollectionListToCollection({
-  //           id: homeCol.id,
-  //           list: [collection.id],
-  //           profile: currentProfile,
-  //         })
-  //       );
-
-  //       checkResult(
-  //         result,
-  //         () => {
-  //           setIsBookmarked(true)
-  //           showAlert({
-  //             message: "Saved to Home.",
-  //             type: AlertType.success,
-  //           });
-  //         },
-  //         (error) => {
-  //           showAlert({
-  //             message:
-  //               error?.message ||
-  //               "Unable to save to Home.",
-  //             type: AlertType.error,
-  //           });
-  //         }
-  //       );
-  //     } else {
-  //       const result = await dispatch(
-  //         deleteCollectionFromCollection({
-  //           tcId: tcid,
-  //         })
-  //       );
-
-  //       checkResult(
-  //         result,
-  //         () => {
-  //               setIsBookmarked(false)
-  //           showAlert({
-  //             message: "Removed from Home.",
-  //             type: AlertType.success,
-  //           });
-  //         },
-  //         (error) => {
-  //           showAlert({
-  //             message:
-  //               error?.message ||
-  //               "Unable to remove from Home.",
-  //             type: AlertType.error,
-  //           });
-  //         }
-  //       );
-  //     }
-  //   } catch (error) {
-
-  //     showAlert({
-  //       message:
-  //         error?.message ||
-  //         "Unable to update Home.",
-  //       type: AlertType.error,
-  //     });
-  //   } 
-  // };
 
   // -------------------------------------------------------
   // Save / unsave Archive
@@ -1108,40 +852,48 @@ type={collection.type}
               />
       
  </div>  
-       
-            <div className={"px-2 pb-36"}>
-              {tab === "inside" && (
-                <InsideRoom
-                router={router}
-                rooms={rooms}
-                collection={collection}
-                works={works}
-                  canAdd={canAdd}
-                  canEdit={canEdit}
-                
-                />
-              )}
+<div className="px-2 pb-36">
+  {tab === TABS.INSIDE && isCurrentCollection && (
+  <CollectionFeed
+    key={collection.id}
+    collection={collection}
+    fetcher={fetchCollectionFeed}
+    pageSize={12}
+    emptyState={
+      <EmptyRoomContent
+        message="Nothing in this room yet."
+      />
+    }
+  />
+)}
+  {/* {tab === TABS.INSIDE && (
+    <CollectionFeed
+      collection={collection}
+      fetcher={fetchCollectionFeed}
+      emptyState={
+        <EmptyRoomContent
+          message="Nothing in this room yet."
+        />
+      }
+    />
+  )} */}
 
-              {tab === "members" && (
-                <MemberTab
-                  collection={collection}
-                 router={router}
-                />
-              )}
+  {tab === TABS.MEMBERS && (
+    <MemberTab
+      collection={collection}
+      router={router}
+    />
+  )}
 
-              {tab === "about" && (
-                <AboutTab
-                  collection={collection}
-                      router={router}
-                />
-              )}
-            </div>
+  {tab === TABS.ABOUT && (
+    <AboutTab
+      collection={collection}
+    />
+  )}
+</div>
+        
      
         </section>
-
-        {/* --------------------------------------------- */}
-        {/* Recommended rooms */}
-        {/* --------------------------------------------- */}
 
         {recommended.items?.length > 0 && (
           <section
@@ -1177,136 +929,14 @@ type={collection.type}
   );
 }
 
-// =========================================================
-// INSIDE ROOM
-// =========================================================
 
-// function InsideRoom({
-//   collection,
-//   canAdd,
-//   canEdit,
-//  router
-// }) {
-//   const currentProfileId = useSelector(
-//     (state) => state.users.currentProfile?.id
-//   );
 
-// }
-
-function MemberTab({
-  collection,
-  router
-
-}) {
-  const roles = useMemo(() => {
-    const contributors = [
-      ...(collection?.roles ?? []).filter(
-        (member) =>
-          member?.profile?.id !==
-          collection?.profile?.id
-      ),
-
-      collection?.profile
-        ? {
-            role: "owner",
-            profile: collection.profile,
-          }
-        : null,
-    ];
-
-    return contributors
-      .filter((member) => member?.profile?.id)
-      .sort((a, b) =>
-        String(a.role).localeCompare(
-          String(b.role)
-        )
-      );
-  }, [collection]);
-
-  return (
-    <section className={["pt-8",styles.pageShell.body].join(" ")}>
-      <RoomSectionHeading
-        eyebrow="People"
-        title="Members"
-        description="People with a role in this room."
-      />
-
-      {roles.length > 0 ? (
-        <div
-          className="
-            mt-6
-            divide-y divide-card-border
-            border-y border-card-border
-            dark:divide-white/10
-            dark:border-white/10
-          "
-        >
-          {roles.map((member) => (
-            <button
-              key={member.profile.id}
-              type="button"
-              onClick={() =>
-                router.push(
-                  Paths.profile.createRoute(
-                    member.profile.id
-                  )
-                )
-              }
-              className="
-                my-2
-                flex
-                w-[100%]
-                items-center
-                justify-between
-                gap-4
-                rounded-2xl
-           
-                py-4
-                text-left
-                transition-colors
-                hover:bg-black/[0.02]
-                focus-visible:outline-none
-                focus-visible:ring-2
-                focus-visible:ring-button-primary-bg/40
-                dark:hover:bg-white/[0.03]
-                sm:px-8
-              "
-            >
-              <ProfileCircle
-                profile={member.profile}
-                includeUsername={true}
-              />
-
-              <span
-                className="
-                  shrink-0
-                  text-xs
-                  capitalize
-                  text-text-secondary
-                  dark:text-gray-300
-                "
-              >
-                {member.role}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-6">
-          <EmptyRoomContent
-            message="No members yet."
-          />
-        </div>
-      )}
-    </section>
-  );
-}
 
 function AboutTab({
   collection,
 }) {
   return (
-    <section className="pt-8">
+ <section className={["pt-8", styles.pageShell.body].filter(Boolean).join(" ")}>
       <RoomSectionHeading
         eyebrow="About"
         title="About this room"

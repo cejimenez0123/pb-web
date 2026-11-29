@@ -4,7 +4,7 @@ import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
 import "../../App.css";
 import {  logIn, resendProfileSetup } from "../../actions/UserActions";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import Paths from "../../core/paths";
 import checkResult from "../../core/checkResult";
 import ForgotPasswordForm from "../../components/auth/ForgetPasswordForm";
@@ -17,10 +17,10 @@ import { useDialog } from "../../domain/usecases/useDialog.jsx";
 import useTermsAcceptance from "../../core/useTermsAcceptance.jsx";
 import styles from "../../styles/style.js";
 
-export default function LogInContainer({ currentProfile }) {
+export default function LogInContainer(props) {
   const { showAlert, closeAlert, showPrompt } = useAlert();
   const router = useIonRouter();
-
+const {currentProfile,}=useSelector(state=>state.users)
   const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {

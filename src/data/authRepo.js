@@ -205,6 +205,17 @@ async useReferral(params) {
 
   return res.data;
 }
+async associateDeviceToken({ token }) {
+  const headers = await this.getAuthHeaders();
+
+  const res = await axios.post(
+    Enviroment.url + "/profile/device-token/associate",
+    { token },
+    { headers }
+  );
+
+  return res.data;
+}
     }
 
 export default new AuthRepo()

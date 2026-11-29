@@ -683,26 +683,6 @@ g}
 },
 
 
-// addedPill: `
-//   border border-plumb-blueSea/40
-//   bg-plumb-blueSea/10 text-plumb-blueSea
-//   hover:border-plumb-coral
-//   hover:bg-plumb-coral/10
-//   hover:text-plumb-coral
-//   dark:border-plumb-softBlue/40
-//   dark:bg-plumb-softBlue/10
-//   dark:text-plumb-softBlue
-//   dark:hover:border-plumb-coralLight
-//   dark:hover:bg-plumb-coralLight/10
-//   dark:hover:text-plumb-coralLight
-// `,
-
-// skeleton: `
-//   h-16 w-full rounded-full
-//   bg-plumb-surface motion-safe:animate-pulse
-//   dark:bg-plumb-dark-surface
-// `,
-// },
 
   annotation: {
   toolbar: [
@@ -1793,14 +1773,12 @@ menuButton: [
 
   mobileItem: [
  "my-auto mx-auto flex-1 font-open-sans",
-    // "mx-auto items-center text-base",
-
 
 
     "min-w-[3em]",
-    // "leading-none",
+
     "text-center",
-    // "tracking-[-0.02em]",
+
     "text-plumb-darkText bg-transparent dark:text-plumb-surface",
 
     "transition-colors duration-150",
@@ -2223,24 +2201,7 @@ scrollDown: {
 
 
 
-// input: [
-//   "w-[100%] max-w-sm",
-//   " bg-plumb-canvas  dark:bg-plumb-darkCanvas border border-1 border-plumb-mintLight/30",
 
-
-//   "text-plumb-ink  dark:text-plumb-darkText rounded-2xl",
-//   "px-4 py-3",
-//   "placeholder:text-plumb-muted",
-//   "dark:border-plumb-darkBorderStrong",
-//   "",
-//   "dark:placeholder:text-plumb-darkMuted",
-//   "focus:outline-none",
-//   "focus-visible:ring-2",
-//   "focus-visible:ring-plumb-focus",
-//   "focus-visible:ring-offset-2",
-//   "focus-visible:ring-offset-paper",
-//   "dark:focus-visible:ring-offset-plumb-dark-canvas",
-// ].join(" "),
 
 
 
@@ -2541,7 +2502,7 @@ dashboardItem: {
 pill: {
   base: `inline-flex   items-center gap-2 rounded-full py-2 text-sm px-6 font-bold 
 duration-200`,
-  //  transition-[transform,background-color,border-color,color,box-shadow] 
+
   interactive:[    
          
     `cursor-pointer hover:-translate-y-0.5

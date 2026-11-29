@@ -1,6 +1,5 @@
 
 import ReactDOM from "react-dom/client";
-// import { Provider } from "react-redux";
 import { HelmetProvider } from "react-helmet-async";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { default as logger } from "redux-logger";

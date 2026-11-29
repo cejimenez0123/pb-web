@@ -20,12 +20,10 @@ function InsideRoom({
     (state) => state.users.currentProfile?.id
   );
   
-const rooms = collection.childCollections.map(c=>c.childCollection)
-const works =  collection.storyIdList.map(c=>c.story)
+
   const orderedContent = useMemo(() => {
-    const pages = (
-      collection?.storyIdList ?? []
-    )
+    const pages = collection?.storyIdList ?? []
+    
       .filter((item) => item?.story)
       .map((item, index) => ({
         kind: "page",
@@ -314,7 +312,7 @@ function RoomAddContent({
         onClick={() =>
           router.push(
             Paths.addToCollection.createRoute(
-              collection.id
+              collection?.id
             )
           )
         }
