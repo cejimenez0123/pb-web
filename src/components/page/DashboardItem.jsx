@@ -348,7 +348,7 @@ getAccessRole: (entry) =>
     if (!currentProfile?.id || likePending) {
       if (!currentProfile?.id) {
         showAlert({
-          message: "Please sign up to like stories.",
+          message: "Hey! Sign up to like stories.",
           type: AlertType.success,
         });
       }
@@ -420,7 +420,7 @@ const handleBookmark = async (event) => {
 
   if (!currentProfile?.id) {
     showPrompt({
-      message: "Join Plumbum to save this story.",
+      message: "Join Plumbum first to save a story.",
       agreeText: "Yes!",
       agree: () => router.push(Paths.onboard),
       disagreeText: "Later",

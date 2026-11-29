@@ -101,7 +101,7 @@ export default function usePushNotificationListener() {
     await presentAlert({
       header: "Stay in the loop with Plumbum",
       message:
-        "We use notifications to keep you updated on your application status. If your application is approved, we'll also let you know when it's time to complete your profile.\n\nWould you like to enable notifications?",
+        "Notifications are used to keep you updated on your application status. If your application is approved, we'll also let you know when it's time to complete your profile.\n\nWould you like to enable notifications?",
       backdropDismiss: false,
       buttons: [
         {
