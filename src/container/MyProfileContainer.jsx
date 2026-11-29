@@ -206,7 +206,7 @@ const tabs = [
         scrollY={true}
  
         fullscreen
-      />
+      ><div className={[styles.pageShell.base].join(" ")}></div></IonContent>
     );
   }
 
@@ -421,13 +421,12 @@ function EmptyProfileState() {
   return (
     <IonContent fullscreen>
       <div
-        className="
-          mx-auto
+      className={[styles.pageShell.base,` mx-auto
           max-w-[50rem]
           px-6
           pt-16
-          text-center
-        "
+          text-center`].join(" ")}
+       
       >
         <h1 className={styles.profile.mine.emptyTitle}>
           Welcome to Plumbum

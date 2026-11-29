@@ -174,107 +174,81 @@ let rooms = []
   // Load collection
   // -------------------------------------------------------
 
-  useLayoutEffect(() => {
+useLayoutEffect(() => {
+  let cancelled = false;
 
+  dispatch(setPagesInView({ pages: [] }));
 
-    let cancelled = false;
+  async function loadCollection() {
+    setLoading(true);
+    setLoadError(false);
 
-    async function loadCollection() {
-      setLoading(true);
-      setLoadError(false);
+    try {
+      const action = currentProfile?.id
+        ? fetchCollectionProtected({ id })
+        : fetchCollection({ id });
 
-      try {
-        const action = currentProfile?.id
-  ? fetchCollectionProtected({ id })
-  : fetchCollection({ id });
+      const result = await dispatch(action);
 
-const result = await dispatch(action);
+      if (cancelled) return;
 
-if (cancelled) return;
+      checkResult(
+        result,
+        (payload) => {
+          const col = payload?.collection;
 
-checkResult(
-  result,
-  (payload) => {
-    const col = payload?.collection;
+          if (!col) {
+            setLoadError(true);
+            setLoading(false);
+            return;
+          }
 
-    if (!col) {
+          const sortedPages = [...(col.storyIdList ?? [])]
+            .filter((item) => item?.story)
+            .sort(
+              (a, b) => (a.index ?? 0) - (b.index ?? 0)
+            )
+            .map((item) => item.story);
+
+          dispatch(setPagesInView({ pages: sortedPages }));
+
+          setLoading(false);
+        },
+        (error) => {
+          setLoadError(true);
+          setLoading(false);
+
+          showAlert({
+            message:
+              error?.status === 403
+                ? "You do not have permission to view this room."
+                : error?.message ||
+                  error ||
+                  "Failed to load this room.",
+            type: AlertType.error,
+          });
+        }
+      );
+    } catch (error) {
+      if (cancelled) return;
+
       setLoadError(true);
       setLoading(false);
-      return;
+
+      showAlert({
+        message:
+          error?.message || "Unexpected error occurred.",
+        type: AlertType.error,
+      });
     }
-
-    const sortedPages = [...(col.storyIdList ?? [])]
-      .filter((item) => item?.story)
-      .sort(
-        (a, b) => (a.index ?? 0) - (b.index ?? 0)
-      )
-      .map((item) => item.story);
-
-    dispatch(setPagesInView({ pages: sortedPages }));
-
-    setLoading(false);
-  },
-  (error) => {
-    setLoadError(true);
-    setLoading(false);
-
-    showAlert({
-      message:
-        error?.status === 403
-          ? "You do not have permission to view this room."
-          : error?.message ||
-            error ||
-            "Failed to load this room.",
-      type: AlertType.error,
-    });
   }
-);
-      }
-      // { 
 
-      //   const action = currentProfile
-      //     ? fetchCollectionProtected({ id })
-      //     : fetchCollection({ id });
+  loadCollection();
 
-      //   const result = await dispatch(action);
-
-      //   if (cancelled) return;
-
-      //   checkResult(
-      //     result,
-      //     (payload) => {
-      //       if (cancelled) return;
-
-      //       const col = payload?.collection;
-
-      //       if (!col) {
-      //         setLoadError(true);
-      //         setLoading(false);
-      //         return;
-      //       }
-
-
-       catch (error) {
-        if (cancelled) return;
-
-        setLoadError(true);
-        setLoading(false);
-
-        showAlert({
-          message:
-            error?.message ||
-            "Unexpected error occurred.",
-          type: AlertType.error,
-        });
-      }
-    }
-
-    loadCollection();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id])
+  return () => {
+    cancelled = true;
+  };
+}, [id, dispatch]);
 
   // -------------------------------------------------------
   // Clear stale lists when changing rooms
@@ -866,17 +840,7 @@ type={collection.type}
     }
   />
 )}
-  {/* {tab === TABS.INSIDE && (
-    <CollectionFeed
-      collection={collection}
-      fetcher={fetchCollectionFeed}
-      emptyState={
-        <EmptyRoomContent
-          message="Nothing in this room yet."
-        />
-      }
-    />
-  )} */}
+
 
   {tab === TABS.MEMBERS && (
     <MemberTab

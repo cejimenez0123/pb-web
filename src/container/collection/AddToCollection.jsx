@@ -27,6 +27,8 @@ import SelectedItems from "../../components/collection/SelectableItems.jsx";
 import SelectableItem from "../../components/collection/SelectableItem.jsx";
 import usePaginatedResource from "../../core/usePaginatedResource.jsx";
 import grabId from "../../core/grabId.jsx";
+import CreateCollectionForm from "../../components/collection/CreateCollectionForm.jsx";
+import { useDialog } from "../../domain/usecases/useDialog.jsx";
 
 const filterTypes = {
   filter: "Filter",
@@ -213,12 +215,28 @@ const id = grabId(location.pathname)
    *
    * We don't depend on state.pages.myPages being loaded.
    */
-  const storyFetcher = useCallback(
-    (params = {}) => {
-      return getMyStories(params);
-    },
-    []
-  );
+ const { openDialog } = useDialog();
+
+const selectedCount =
+  newStories.length + newCollections.length;
+
+const openCreateCollection = useCallback(() => {
+  if (selectedCount === 0) return;
+
+  openDialog({
+    text: (
+      <CreateCollectionForm
+        initPages={newStories}
+        initCollections={newCollections}
+      />
+    ),
+  });
+}, [
+  openDialog,
+  selectedCount,
+  newStories,
+  newCollections,
+]);
 
 
   const addStory = useCallback((story) => {
@@ -275,25 +293,20 @@ const id = grabId(location.pathname)
     },
     []
   );
-const save = async () => {
+  const save = async () => {
   if (!colInView || saving) {
     return;
   }
 
-const storyList = newStories.filter(Boolean);
+  const storyList = newStories.filter(Boolean);
 
-const collectionIdList = newCollections
-  .filter(Boolean)
-  .map((collection) => collection.id);
+  const collectionIdList = newCollections
+    .filter(Boolean)
+    .map((collection) => collection.id)
+    .filter(Boolean);
 
-  if (
-    storyList.length === 0 &&
-    collectionIdList.length === 0
-  ) {
-    router.push(
-      Paths.collection.createRoute(colInView.id)
-    );
-
+  if (storyList.length === 0 && collectionIdList.length === 0) {
+    router.push(Paths.collection.createRoute(colInView.id));
     return;
   }
 
@@ -302,39 +315,110 @@ const collectionIdList = newCollections
   try {
     const operations = [];
 
-if (collectionIdList.length > 0) {
-  operations.push(
-    dispatch(
-      addCollectionListToCollection({
-        id: colInView.id,
-        list: collectionIdList,
-        profile: currentProfile,
-      })
-    )
-  );
-}
+    if (collectionIdList.length > 0) {
+      operations.push(
+        dispatch(
+          addCollectionListToCollection({
+            id: colInView.id,
+            list: collectionIdList,
+            profile: currentProfile,
+          })
+        )
+      );
+    }
 
-if (storyList.length > 0) {
-  operations.push(
-    dispatch(
-      addStoryListToCollection({
-        id: colInView.id,
-        list: storyList,
-        profile: currentProfile,
-      })
-    )
-  );
-}
+    if (storyList.length > 0) {
+      operations.push(
+        dispatch(
+          addStoryListToCollection({
+            id: colInView.id,
+            list: storyList,
+            profile: currentProfile,
+          })
+        )
+      );
+    }
 
-    await Promise.all(operations);
+    const results = await Promise.all(operations);
 
-    router.push(
-      Paths.collection.createRoute(colInView.id)
+    await Promise.all(
+      results.map(
+        (result) =>
+          new Promise((resolve, reject) => {
+            checkResult(result, resolve, (error) =>
+              reject(error || new Error("Unable to add items to this Room."))
+            );
+          })
+      )
     );
+
+    router.push(Paths.collection.createRoute(colInView.id));
+  } catch (error) {
+    console.error("Error adding items to Room:", error);
   } finally {
     setSaving(false);
   }
 };
+// const save = async () => {
+//   if (!colInView || saving) {
+//     return;
+//   }
+
+// const storyList = newStories.filter(Boolean);
+
+// const collectionIdList = newCollections
+//   .filter(Boolean)
+//   .map((collection) => collection.id);
+
+//   if (
+//     storyList.length === 0 &&
+//     collectionIdList.length === 0
+//   ) {
+//     router.push(
+//       Paths.collection.createRoute(colInView.id)
+//     );
+
+//     return;
+//   }
+
+//   setSaving(true);
+
+//   try {
+//     const operations = [];
+
+// if (collectionIdList.length > 0) {
+//   operations.push(
+//     dispatch(
+//       addCollectionListToCollection({
+//         id: colInView.id,
+//         list: collectionIdList,
+//         profile: currentProfile,
+//       })
+//     )
+//   );
+// }
+
+// if (storyList.length > 0) {
+//   operations.push(
+//     dispatch(
+//       addStoryListToCollection({
+//         id: colInView.id,
+//         list: storyList,
+//         profile: currentProfile,
+//       })
+//     )
+//   );
+// }
+
+//     await Promise.all(operations);
+
+//     router.push(
+//       Paths.collection.createRoute(colInView.id)
+//     );
+//   } finally {
+//     setSaving(false);
+//   }
+// };
 
 const colRes = usePaginatedResource({cacheKey:`collection:room-${colInView.id}`,
 fetcher:getMyCollections,
@@ -349,28 +433,25 @@ pageSize:8})
 
   if (!colInView) {
     return (
-      <IonContent >
-      <main 
-      className={styles.pageShell.base}
+        <IonContent className='page-content'>
+      <div className={[styles.pageShell.base].join(" ")}>
      
-        ><div className="mx-auto max-w-[50em] px-4 py-12">
+        <div className="mx-auto max-w-[50em] px-4 py-12">
           <div className="animate-pulse space-y-4">
             <div className="h-8 rounded-xl bg-gray-200 dark:bg-plumb-surface Dark" />
             <div className="h-32 rounded-2xl bg-gray-200 dark:bg-plumb-surface Dark" />
             <div className="h-32 rounded-2xl bg-gray-200 dark:bg-plumb-surface Dark" />
           </div>
         </div>
-      </main>
+      </div>
       </IonContent>
     );
   }
 
-  const selectedCount =
-    newStories.length +
-    newCollections.length;
 
   return (
-          <IonContent fullscreen={true} scrollY={true}>
+            <IonContent className='page-content'>
+      <div className={[styles.pageShell.base].join(" ")}>
                 <ErrorBoundary>
     <main className={styles.pageShell.base+" "+styles.pageShell.scroll}>
   
@@ -378,6 +459,7 @@ pageSize:8})
      
 <PlumbHead 
 label={"Add to Room"}
+
 title={colInView.title}
 purpose=" Select stories or Rooms to
                   include."
@@ -726,6 +808,7 @@ purpose=" Select stories or Rooms to
 </section>
     </main>
     </ErrorBoundary>
+    </div>
     </IonContent>
   );
 }

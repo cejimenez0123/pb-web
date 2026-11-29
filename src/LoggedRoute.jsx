@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import Paths from "./core/paths";
 import ErrorBoundary from "./ErrorBoundary";
+import styles from "./styles/style";
 
 const LoggedRoute = ({ children }) => {
   const { currentProfile } = useSelector((state) => state.users);

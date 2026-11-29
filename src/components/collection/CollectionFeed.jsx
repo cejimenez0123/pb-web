@@ -83,7 +83,7 @@ function CollectionFeed({
   isGrid = false,
   pageSize = 12,
 }) {
-  const loadingMoreRef = useRef(false);
+  // const loadingMoreRef = useRef(false);
 
   const collectionId = collection?.id;
 
@@ -119,27 +119,19 @@ function CollectionFeed({
 
   // ─── Error ────────────────────────────────────────────────────────────────
 
-  if (error && items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12">
+if (error && items.length === 0) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-12">
       <button
-  type="button"
-  onClick={retry}
-  className="text-sm text-plumb-mint hover:underline"
->
-  Couldn't load more. Try again.
-</button>
-
-        <button
-          type="button"
-          onClick={retry}
-          className="text-sm font-medium text-plumb-mint hover:underline"
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
+        type="button"
+        onClick={retry}
+        className="text-sm font-medium text-plumb-mint hover:underline"
+      >
+        Couldn't load the room. Try again.
+      </button>
+    </div>
+  );
+}
 
   // ─── Empty State ──────────────────────────────────────────────────────────
 
@@ -149,21 +141,15 @@ function CollectionFeed({
 
   // ─── Infinite Scroll ─────────────────────────────────────────────────────
 
-  const handleLoadMore = async (event) => {
-    if (loadingMoreRef.current || !hasMore || isLoading) {
-      event.target.complete();
-      return;
-    }
+const handleLoadMore = (event) => {
+  if (!hasMore || isLoading) {
+    event.target.complete();
+    return;
+  }
 
-    loadingMoreRef.current = true;
-
-    try {
-      setPage(page + 1);
-    } finally {
-      loadingMoreRef.current = false;
-      event.target.complete();
-    }
-  };
+  setPage(page + 1);
+  event.target.complete();
+};
 
   // ─── Render ──────────────────────────────────────────────────────────────
 

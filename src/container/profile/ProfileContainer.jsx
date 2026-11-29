@@ -348,7 +348,7 @@ const portfolioResource = usePaginatedResource({
     return (
       <IonContent fullscreen>
         <ErrorBoundary>
-          <main className={`${styles.profile.page} min-h-screen`}>
+          <main className={[styles.pageShell.base,styles.profile.page].join(" ")}>
             <ProfileSkeleton />
           </main>
         </ErrorBoundary>

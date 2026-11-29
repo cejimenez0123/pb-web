@@ -1,7 +1,8 @@
 import { IonContent } from "@ionic/react"
+import styles from "../styles/style"
 
  const TermsContainer =()=>{
-        return(<IonContent><div className="p-8" dangerouslySetInnerHTML={{__html:`<!DOCTYPE html>
+        return(<IonContent><div className={[styles.pageShell.base].join(" ")} dangerouslySetInnerHTML={{__html:`<!DOCTYPE html>
         <html>
         <head>
           <meta charset='utf-8'>

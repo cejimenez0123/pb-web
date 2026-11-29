@@ -202,13 +202,12 @@ const { showAlert } = useAlert()
   }
 
 openDialog({
-// ...dialog,
+
 disagree:null,
 scrollY: false,
   text: <CreateCollectionForm onClose={resetDialog} />,
-// optional button
-  // onClose: closeDialog,
-  breakpoint: 1, // if you want a half-sheet style
+
+  breakpoint: 1, 
 });
 
   };

@@ -111,7 +111,7 @@ export default function usePaginatedResource({
   const page = keyChanged ? 1 : storedPage;
 
   const totalCount = paginationState?.totalCount ?? 0;
-  const isLoading = paginationState?.isLoading ?? false;
+  const isLoading = paginationState?.loading?? false;
 
   const cachedPage = cache[page];
 

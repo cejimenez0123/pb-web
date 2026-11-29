@@ -63,33 +63,51 @@ export default function AddToItem({
     setFound(existingLink || null);
   }, [item, col?.id, isStory, isCollection, isSupported]);
 
-  const handleAdd = async () => {
-    if (!item?.id || !col?.id || pending || !isSupported) {
-      return;
-    }
+const handleAdd = async () => {
+  if (!item?.id || !col?.id || pending || !isSupported) {
+    return;
+  }
 
-    setPending(true);
+  setPending(true);
 
-    try {
-      if (isCollection) {
-        const result = await dispatch(
-          addCollectionListToCollection({
-            id: col.id,
-            list: [item.id],
-            profile: currentProfile,
-          })
-        );
+  const handleError = (error) => {
+    showAlert({
+      message: error?.message || "Something went wrong.",
+      type: AlertType.error,
+    });
+  };
 
-        checkResult(result, (payload) => {
-          const newLink =
-            payload?.collection?.childCollections?.find(
-              (child) =>
-                child?.childCollectionId === item.id
+  try {
+    if (isCollection) {
+      const result = await dispatch(
+        addCollectionListToCollection({
+          id: col.id,
+          list: [item.id],
+          profile: currentProfile,
+        })
+      );
+
+      checkResult(
+        result,
+        (payload) => {
+          // The API returns the child collection.
+          // Its parentCollections contain the relationship.
+          // const newLink = payload?.collection?.parentCollections?.find(
+          //   (parent) => parent?.parentCollectionId === col.id
+          // );
+const newLink = payload?.collection?.parentCollections?.find(
+  (parent) => parent?.parentCollectionId === col.id
+);
+
+setFound(newLink || null);
+          if (!newLink?.id) {
+            handleError(
+              new Error("Unable to confirm the collection was added.")
             );
+            return;
+          }
 
-          // Keep the added state even if the API doesn't return
-          // the relationship ID. Removal requires a real ID.
-          setFound(newLink || { added: true });
+          setFound(newLink);
 
           showAlert({
             message: "Added",
@@ -97,25 +115,42 @@ export default function AddToItem({
           });
 
           onSuccess?.();
-        });
-
-        return;
-      }
-
-      const result = await dispatch(
-        addStoryListToCollection({
-          id: col.id,
-          list: [item],
-          profile: currentProfile,
-        })
+        },
+        handleError
       );
 
-      checkResult(result, (payload) => {
-        const newLink = payload?.stories?.find(
-          (story) => story?.id === item.id
-        );
+      return;
+    }
 
-        setFound(newLink || { added: true });
+    const result = await dispatch(
+      addStoryListToCollection({
+        id: col.id,
+        list: [item],
+        profile: currentProfile,
+      })
+    );
+
+    checkResult(
+      result,
+      (payload) => {
+        // Find the StoryToCollection relationship,
+        // not the Story itself.
+      const newLink = payload?.stories
+  ?.find((story) => story?.id === item.id)
+  ?.collections?.find(
+    (relationship) => relationship?.collectionId === col.id
+  );
+
+setFound(newLink || null);
+
+        if (!newLink?.id) {
+          handleError(
+            new Error("Unable to confirm the story was added.")
+          );
+          return;
+        }
+
+        setFound(newLink);
 
         showAlert({
           message: "Added",
@@ -123,52 +158,44 @@ export default function AddToItem({
         });
 
         onSuccess?.();
-      });
-    } catch (error) {
-      showAlert({
-        message: error?.message || "Something went wrong.",
-        type: AlertType.error,
-      });
-    } finally {
-      setPending(false);
-    }
+      },
+      handleError
+    );
+  } catch (error) {
+    handleError(error);
+  } finally {
+    setPending(false);
+  }
+};
+
+ const handleRemove = async () => {
+  if (!found?.id || pending) return;
+
+  setPending(true);
+
+  const handleError = (error) => {
+    showAlert({
+      message: error?.message || "Something went wrong.",
+      type: AlertType.error,
+    });
   };
 
-  const handleRemove = async () => {
-    // A real relationship ID is required to remove an item.
-    if (!found?.id || pending) return;
-
-    setPending(true);
-
-    try {
-      if (isCollection) {
-        const result = await dispatch(
+  try {
+    const result = isCollection
+      ? await dispatch(
           deleteCollectionFromCollection({
             tcId: found.id,
           })
+        )
+      : await dispatch(
+          deleteStoryFromCollection({
+            stId: found.id,
+          })
         );
 
-        checkResult(result, () => {
-          setFound(null);
-
-          showAlert({
-            message: "Removed",
-            type: AlertType.success,
-          });
-
-          onSuccess?.();
-        });
-
-        return;
-      }
-
-      const result = await dispatch(
-        deleteStoryFromCollection({
-          stId: found.id,
-        })
-      );
-
-      checkResult(result, () => {
+    checkResult(
+      result,
+      () => {
         setFound(null);
 
         showAlert({
@@ -177,16 +204,15 @@ export default function AddToItem({
         });
 
         onSuccess?.();
-      });
-    } catch (error) {
-      showAlert({
-        message: error?.message || "Something went wrong.",
-        type: AlertType.error,
-      });
-    } finally {
-      setPending(false);
-    }
-  };
+      },
+      handleError
+    );
+  } catch (error) {
+    handleError(error);
+  } finally {
+    setPending(false);
+  }
+};
 
   if (!col) {
     return (
@@ -231,7 +257,7 @@ export default function AddToItem({
         <Pill
           label="Added ✓"
           onClick={canRemove ? handleRemove : undefined}
-       baseClass={styles.pill.interactive+" border border-t-1 border-b-1 border-plumb-mint/70 text-plumb-mint"}
+       baseClass={styles.pill.interactive}
       
           
         />
@@ -239,7 +265,7 @@ export default function AddToItem({
         <Pill
           label="Add"
           onClick={handleAdd}
-   baseClass={styles.pill.interactive+""}
+   baseClass={styles.pill.interactive}
       
         />
       )}

@@ -6,6 +6,7 @@ import Context from "../context";
 import { IonContent } from "@ionic/react";
 import { useDialog } from "../domain/usecases/useDialog";
 import ErrorBoundary from "../ErrorBoundary";
+import styles from "../styles/style";
 
 // ── Layout ───────────────────────────────────────────
 const WRAP  = "max-w-xl mx-auto py-6 px-4 pb-24";

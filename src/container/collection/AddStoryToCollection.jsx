@@ -8,11 +8,8 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { IonContent, useIonRouter } from "@ionic/react";
-
 import ErrorBoundary from "../../ErrorBoundary";
-import Paths from "../../core/paths";
 import checkResult from "../../core/checkResult";
-
 import {
   getStory,
 } from "../../actions/StoryActions";
@@ -23,12 +20,11 @@ import {
 } from "../../actions/CollectionActions";
 
 import CreateCollectionForm from "../../components/collection/CreateCollectionForm";
+import { useDialog } from "../../domain/usecases/useDialog";
 import AddToItem from "../../components/collection/AddToItem";
 import PaginatedList from "../../components/page/PaginatedList";
 import Pill from "../../components/Pill";
-
 import shortName from "../../core/shortName";
-import { useDialog } from "../../domain/usecases/useDialog";
 import styles from "../../styles/style";
 import usePaginatedResource from "../../core/usePaginatedResource";
 import EmptyState from "../../components/general/EmptyState";
@@ -353,29 +349,18 @@ const id = grabId(location.pathname)
 
   // ── Create Room ────────────────────────────────────
 
-  const openCreateCollection = useCallback(() => {
-    if (!item) return;
+ const openCreateCollection = useCallback(() => {
+  if (!item) return;
 
-    openDialog({
-      disagree: null,
-      scrollY: false,
-      text: (
-        <CreateCollectionForm
-          initPages={isStory ? [item] : []}
-          onClose={resetDialog}
-        />
-      ),
-      
-      // onClose: closeDialog,
-      breakpoint: 1,
-    });
-  }, [
-    openDialog,
-    closeDialog,
-    resetDialog,
-    isStory,
-    item,
-  ]);
+  openDialog({
+    text: (
+      <CreateCollectionForm
+        initPages={isStory ? [item] : []}
+        initCollections={!isStory ? [item] : []}
+      />
+    ),
+  });
+}, [openDialog, isStory, item]);
 
   // ── Render collections ─────────────────────────────
 
@@ -499,7 +484,7 @@ const id = grabId(location.pathname)
                 <Pill
                   label="New Room"
                   onClick={openCreateCollection}
-                  baseClass=""
+                  baseClass=" mt-4 text-plumb-surface bg-plumb-mint rounded-full"
                   
                 />
               </div>
@@ -510,7 +495,8 @@ const id = grabId(location.pathname)
           </div>
           <div className={styles.pageShell.body}>
       
-              <div id="existing-rooms-heading">
+              <div id="existing-rooms-heading"
+              >
                 <CollectionHeader />
               </div>
   <section aria-labelledby="existing-rooms-heading"
@@ -539,12 +525,12 @@ const id = grabId(location.pathname)
                       setSearch(event.target.value)
                     }
                     placeholder="Room title..."
-                className={styles.input.search.input}
+                className={[styles.input.search.input," "].join(" ")}
                   />
                 </div>
      
 
-              <div className={styles.pageShell.base}>
+              <div className={styles.pageShell.base+" mt-4"}>
                    <PaginatedList
                  renderItem={renderCollection}
                  emptyState={ <EmptyState
