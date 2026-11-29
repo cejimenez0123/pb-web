@@ -77,7 +77,7 @@ const {showPrompt}=useAlert()
 const joinWorkshop = () => {
   if (!profile?.id) {
     showPrompt({
-      message: "You need to log in to join this workshop.",
+      message: "You'll nedd to login to join a workshop.",
       agree: () => {
         router.push(Paths.login())
       },

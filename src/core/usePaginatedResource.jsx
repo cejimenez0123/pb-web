@@ -332,7 +332,7 @@ const parsed = {
     items,
     totalCount,
     totalPages,
-    isLoading,
+    // isLoading,
     loading: isLoading,
     hasMore,
     cache,

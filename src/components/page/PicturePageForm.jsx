@@ -393,16 +393,7 @@ export default function PicturePageForm({
       // -----------------------------------------------
       // LINK PAGE
       // -----------------------------------------------
-      // if (isLink) {
-      //   if (!finalValue || !isValidUrl(Enviroment.url + finalValue)) {
-      //     showAlert({
-      //       message: "Please enter a valid URL.",
-      //       type: AlertType.error,
-      //     });
 
-      //     return;
-      //   }
-      // }
 
       // -----------------------------------------------
       // NEW STORY

@@ -1,9 +1,7 @@
-import { useContext, useLayoutEffect } from "react";
+
 import { IonContent, useIonRouter } from "@ionic/react";
 import Paths from "../core/paths";
-import Context from "../context";
 import useScrollTracking from "../core/useScrollTracking";
-import ScrollDownButton from "../components/ScrollDownButton";
 import styles from "../styles/style";
 import { Capacitor } from "@capacitor/core";
 
