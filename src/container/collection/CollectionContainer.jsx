@@ -12,7 +12,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
-import ProfileCircle from "../../components/profile/ProfileCircle.jsx";
+
 import ErrorBoundary from "../../ErrorBoundary";
 
 import {
@@ -180,6 +180,12 @@ useLayoutEffect(() => {
   dispatch(setPagesInView({ pages: [] }));
 
   async function loadCollection() {
+    if (!id) {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setLoadError(false);
 
@@ -211,7 +217,6 @@ useLayoutEffect(() => {
             .map((item) => item.story);
 
           dispatch(setPagesInView({ pages: sortedPages }));
-
           setLoading(false);
         },
         (error) => {
@@ -248,15 +253,8 @@ useLayoutEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [id, dispatch]);
+}, [id, dispatch, currentProfile?.id]);
 
-  // -------------------------------------------------------
-  // Clear stale lists when changing rooms
-  // -------------------------------------------------------
-
-useEffect(() => {
-  dispatch(setPagesInView({ pages: [] }));
-}, [id, dispatch]);
   // -------------------------------------------------------
   // Home / Archive system rooms
   // -------------------------------------------------------

@@ -694,38 +694,76 @@ const handleShowBlocked = () => {
       disagree: () => closeDialog(),
     });
   };
+const handleDelete = () => {
+  openDialog({
+    title: "Delete account?",
+    text: "Your account will be scheduled for permanent deletion in 7 days. You can cancel the request by signing back in before then.",
+    agreeText: "Delete account",
+    agree: async () => {
+      try {
+        const res = await dispatch(deleteUserAccounts());
 
-  // Delete account.
-  const handleDelete = () => {
-    openDialog({
-      title: "Delete account?",
-      text: "This cannot be undone.",
-      agreeText: "Delete",
-      agree: () => {
-        dispatch(deleteUserAccounts()).then((res) => {
-          checkResult(
-            res,
-            () => {
-              showAlert({
-                message: "Account deleted",
-                type: AlertType.success,
-              });
+        checkResult(
+          res,
+          () => {
+            router.push(Paths.login);
 
-              router.push(Paths.login);
-            },
-            (err) => {
-              showAlert({
-                message: err.message,
-                type: AlertType.error,
-              });
-            }
-          );
+            showAlert({
+              message:
+                "Your account is scheduled for deletion in 7 days. You can cancel this request by signing back in before the deletion date.",
+              type: AlertType.success,
+            });
+            closeDialog()
+          },
+          (err) => {
+            showAlert({
+              message: err.message || "Unable to request account deletion.",
+              type: AlertType.error,
+            });
+          }
+        );
+      } catch (err) {
+        showAlert({
+          message: err.message || "Unable to request account deletion.",
+          type: AlertType.error,
         });
-      },
-      disagreeText: "Cancel",
-      disagree: () => closeDialog(),
-    });
-  };
+      }
+    },
+    disagreeText: "Cancel",
+    disagree: () => closeDialog(),
+  });
+};
+  // Delete account.
+  // const handleDelete = () => {
+  //   openDialog({
+  //     title: "Delete account?",
+  //     text: "This cannot be undone.",
+  //     agreeText: "Delete",
+  //     agree: () => {
+  //       dispatch(deleteUserAccounts()).then((res) => {
+  //         checkResult(
+  //           res,
+  //           () => {
+  //             showAlert({
+  //               message: "Account deleted",
+  //               type: AlertType.success,
+  //             });
+
+  //             router.push(Paths.login);
+  //           },
+  //           (err) => {
+  //             showAlert({
+  //               message: err.message,
+  //               type: AlertType.error,
+  //             });
+  //           }
+  //         );
+  //       });
+  //     },
+  //     disagreeText: "Cancel",
+  //     disagree: () => closeDialog(),
+  //   });
+  // };
 
   // Sign out of the app.
   const handleLogout = async () => {

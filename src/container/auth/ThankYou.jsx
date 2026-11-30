@@ -84,13 +84,13 @@ export default function ThankYou({ user }) {
         <div className="flex flex-col sm:flex-row gap-3 sm:justify-between">
 
   
-          <IonText
+          {/* <IonText
             onClick={() => router.push(Paths.discovery)}
             className={buttonClassNames}
             style={{ textAlign: "center" }}
           >
             Explore Writing
-          </IonText>
+          </IonText> */}
 
         </div>
 

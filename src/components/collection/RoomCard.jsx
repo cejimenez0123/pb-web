@@ -1,7 +1,7 @@
 
 function RoomCard({ room, onSelect }) {
   return (
-    <button
+    <div
       type="button"
       onClick={() => onSelect?.(room)}
       className="
@@ -9,7 +9,8 @@ function RoomCard({ room, onSelect }) {
         flex
         w-[100%]
         max-w-2xl 
-
+dark:bg-transparent
+        hover:border
         min-w-0
         items-center
         gap-4
@@ -22,6 +23,8 @@ function RoomCard({ room, onSelect }) {
         transition-colors
         hover:bg-soft/5
         dark:border-cream/10
+        dark:hover:text-plumb-mintLight
+            dark:hover:border-plumb-mintLight
         dark:hover:bg-cream/5
       "
     >
@@ -57,11 +60,16 @@ function RoomCard({ room, onSelect }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-serif text-lg font-bold text-soft dark:text-cream">
+        <div className="flex-row flex flex-col">
+             <p className="truncate text-sm font-bold text-soft dark:text-cream">{room?.profile?.username||" "}</p>
+        <h3 className="truncate font-serif    dark:hover:text-plumb-mintLight
+            dark:hover:border-plumb-mintLight text-lg font-bold text-soft dark:text-cream">
           {room.title || "Untitled room"}
         </h3>
-
-        <p className="mt-1 truncate text-sm text-soft/55 dark:text-cream/50">
+     
+</div>
+        <p className="mt-1 truncate    dark:hover:text-plumb-mintLight
+            dark:hover:border-plumb-mintLight text-sm text-soft/55 dark:text-cream/50">
           {room.purpose || "Writing space"}
         </p>
       </div>
@@ -72,6 +80,8 @@ function RoomCard({ room, onSelect }) {
           shrink-0
           text-xl
           text-soft/40
+             dark:hover:text-plumb-mintLight
+            dark:hover:border-plumb-mintLight
           transition-transform
           group-hover:translate-x-1
           dark:text-cream/40
@@ -79,7 +89,7 @@ function RoomCard({ room, onSelect }) {
       >
         →
       </span>
-    </button>
+    </div>
   );
 }
 

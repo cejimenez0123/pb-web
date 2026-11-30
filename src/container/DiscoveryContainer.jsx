@@ -19,6 +19,7 @@ import PageList from '../components/page/PageList.jsx';
 import SectionHeader from '../components/pieces/SectionHeader.jsx';
 import styles from '../styles/style.js';
 import RoomCard from '../components/collection/RoomCard.jsx';
+import { Capacitor } from '@capacitor/core';
 
 
 const SECTION_HEADER_ROW = "flex items-center justify-between px-4 max-w-3xl mx-auto";
@@ -55,7 +56,7 @@ function DiscoveryContainer() {
     libraries: state.books.libraries,
     pagesInView: state.pages.pagesInView,
   }));
-
+const isNative = Capacitor.isNativePlatform()
   const [viewItems, setViewItems] = useState([]);
 
   useScrollTracking({ name: 'discovery' });
@@ -148,7 +149,7 @@ function DiscoveryContainer() {
 
        
 
-          {!currentProfile && (
+          {!currentProfile && !isNative && (
             <div className="px-4 max-w-[50em] mx-auto">
               <ScrollDownButton
                 text="Join the community"

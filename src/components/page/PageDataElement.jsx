@@ -1,9 +1,10 @@
 
 import { PageType } from "../../core/constants";
+import styles from "../../styles/style";
 import LinkPreview from "../LinkPreview";
 import PictureElement from "./PictureElement";
 import truncate from "html-truncate";
-
+// import "../../Editor.css"
 export default function PageDataElement({
   page,
   isGrid,
@@ -13,20 +14,20 @@ export default function PageDataElement({
   if (!page) return null;
 
   switch (page.type) {
-    case PageType.text: {
-      const truncated = truncate(page.data || "", truncateNumber, {});
+case PageType.text: {
+  const truncated = truncate(page.data || "", truncateNumber, {});
 
-      if (!truncated) return null;
+  if (!truncated) return null;
 
-      return (
-        <div className="w-full h-[100%] px-4 py-2 overflow-hidden">
-          <div
-            className="text-base editor-content leading-6 text-plumb-ink dark:text-plumb-surface overflow-hidden"
-            dangerouslySetInnerHTML={{ __html: truncated }}
-          />
-        </div>
-      );
-    }
+  return (
+    <div className="w-[100%] h-[100%] px-4 py-2 overflow-hidden">
+      <div
+        className={styles.page.content}
+        dangerouslySetInnerHTML={{ __html: truncated }}
+      />
+    </div>
+  );
+}
 
     case PageType.picture:
       return (

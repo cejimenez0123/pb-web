@@ -51,9 +51,7 @@ const {
      
           aria-label="Main navigation"
         >
-          {/* <DesktopNavItem onClick={handleHome}>
-            Home
-          </DesktopNavItem> */}
+      
 
           <DesktopNavItem onClick={handleDiscover}>
             Discover
@@ -67,7 +65,14 @@ const {
               Write
             </DesktopNavItem>
           )}
-
+    {isLoggedIn && (
+            <DesktopNavItem
+              onClick={handleHome}
+              
+            >
+              Home
+            </DesktopNavItem>
+          )}
           <DesktopNavItem onClick={handleEvents}>
             Events
           </DesktopNavItem>

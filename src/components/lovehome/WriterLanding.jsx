@@ -543,17 +543,17 @@ export default function WriteLanding({
 
         {/* New writing */}
 
-        <div className="mt-8">
-          <button
+        <div className="mt-8 ">
+          <div
             type="button"
             onClick={onBegin}
             className={[
               styles.button.base,
-              styles.button.primary,
+              styles.button.primary,"  border-1 border w-0 dark:border-plumb-mintLigh "
             ].join(" ")}
           >
             Begin something new
-          </button>
+          </div>
         </div>
 
         {/* Workspace */}

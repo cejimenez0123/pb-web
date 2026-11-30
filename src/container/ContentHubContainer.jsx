@@ -380,9 +380,7 @@ const dispatch = useDispatch()
       breakpoint: 1,
     });
   };
-const goToEvent =(id)=>{
-  router.push(Paths.page.createRoute(id))
-}
+
   /*
   |--------------------------------------------------------------------------
   | Render

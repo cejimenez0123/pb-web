@@ -29,6 +29,7 @@ import usePaginatedResource from "../../core/usePaginatedResource.jsx";
 import grabId from "../../core/grabId.jsx";
 import CreateCollectionForm from "../../components/collection/CreateCollectionForm.jsx";
 import { useDialog } from "../../domain/usecases/useDialog.jsx";
+import checkResult from "../../core/checkResult.js";
 
 const filterTypes = {
   filter: "Filter",
@@ -427,14 +428,30 @@ const pageRes = usePaginatedResource({cacheKey:`collection:page-${colInView.id}`
 fetcher:getMyStories,
 pageSize:8})
 
-  if (!canSee || !canAdd) {
-    return <NoPermissionUI />;
-  }
+if (!colInView || String(colInView.id) !== String(id)) {
+  return (
+    <IonContent className="page-content">
+      <div className={[styles.pageShell.base, "mb-2 pb-2"].join(" ")}>
+        <div className="mx-auto max-w-[50em] px-4 py-12">
+          <div className="animate-pulse space-y-4">
+            <div className="h-8 rounded-xl bg-gray-200 dark:bg-plumb-surface Dark" />
+            <div className="h-32 rounded-2xl bg-gray-200 dark:bg-plumb-surface Dark" />
+            <div className="h-32 rounded-2xl bg-gray-200 dark:bg-plumb-surface Dark" />
+          </div>
+        </div>
+      </div>
+    </IonContent>
+  );
+}
+
+if (!canSee || !canAdd) {
+  return <NoPermissionUI />;
+}
 
   if (!colInView) {
     return (
         <IonContent className='page-content'>
-      <div className={[styles.pageShell.base].join(" ")}>
+      <div className={[styles.pageShell.base," mb-2 pb-2"].join(" ")}>
      
         <div className="mx-auto max-w-[50em] px-4 py-12">
           <div className="animate-pulse space-y-4">
@@ -451,7 +468,7 @@ pageSize:8})
 
   return (
             <IonContent className='page-content'>
-      <div className={[styles.pageShell.base].join(" ")}>
+      <div className={[styles.pageShell.base," mb-2 pb-2"].join(" ")}>
                 <ErrorBoundary>
     <main className={styles.pageShell.base+" "+styles.pageShell.scroll}>
   

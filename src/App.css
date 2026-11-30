@@ -796,9 +796,13 @@ textarea.sc-ion-textarea {
   color: #1c1f1a;
 }
 
-.dark .editor-content,
-.dark .editor-content * {
-  color: #f4f4e0 !important;
+.dark .editor-content {
+  color: #f4f4e0;
+}
+
+/* Story text inherits the editor container's theme color */
+.editor-content * {
+  color: inherit !important;
 }
 
 @keyframes annotation-pulse {

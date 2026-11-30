@@ -19,7 +19,17 @@ const insetLink =(<svg className="text-plumb-ink dark:text-plumb-surface" xmlns=
 
 
 const FONTS = ["Default", "Georgia", "Courier New", "Arial"];
-const SIZES = [ "16px", "18px", "20px", "24px", "32px","36px",];
+const SIZES = [
+    "12px",
+  "14px",
+  "16px",
+  "17px",
+  "18px",
+  "20px",
+  "24px",
+  "32px",
+  "36px",
+];
 const DEFAULT_FONT = "Trebuchet MS";
 const iconStyle = () =>
   window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -143,7 +153,7 @@ const lastEmittedValueRef = useRef(value || "");
   const [formats, setFormats] = useState({
     bold: false, italic: false, underline: false, strikethrough: false,
     ordered: false, unordered: false, blockquote: false, code: false,
-    align: "none", font: "Default", size: "16px",
+    align: "none", font: "Default", size: "14px",
   });
 
 useEffect(() => {
@@ -386,28 +396,25 @@ const applySize = useCallback((px) => {
           onKeyUp={updateFormatState}
           onMouseUp={updateFormatState}
           onPaste={handlePaste}
-          className="
+className="
   rich-editor__body
-dark:bg-transparent
-dark:text-plumb-darkText
-bg-plumb-canvas
-text-plumb-ink
-
-
   min-h-[220px]
   px-2
   py-4
   focus:outline-none
   prose
   prose-sm
-  sm:prose-base
   max-w-none
-" style={{
-  fontWeight:"600",
+  dark:prose-invert
+"
+style={{
+  background: "var(--bg-surface)",
+  color: "var(--text-primary)",
+  fontWeight: 400,
   fontFamily: "Arial, sans-serif",
-fontSize: "18px",
-letterSpacing: "0.135em",
-lineHeight: 1.65,
+  fontSize: "17px",
+  letterSpacing: "0.01em",
+  lineHeight: 1.7,
 }}
         />
       </div>
