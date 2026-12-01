@@ -55,7 +55,7 @@ const TABS = {
 
 const tabs = [
   { key: TABS.POSTS, label: "posts" },
-  { key: TABS.COLLECTIONS, label: "collections" },
+  { key: TABS.COLLECTIONS, label: "rooms" },
   { key: TABS.COMMUNITIES, label: "communities" },
   { key: TABS.ABOUT, label: "about" },
 ];
