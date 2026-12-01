@@ -113,6 +113,37 @@ class RoleRepo {
 
   return res.data;
 }
+
+async deleteStoryRole({ id }) {
+  if (!id) {
+    throw new Error("Story role ID is required.");
+  }
+
+  const headers = await this.getAuthHeaders()
+
+  const res = await axios.delete(
+    this.url + "/story/" + id,
+    { headers }
+  );
+
+  return res.data;
+}
+
+async deleteCollectionRoleRequest({ id }) {
+  if (!id) {
+    throw new Error("Collection role ID is required.");
+  }
+
+  const headers = await this.getAuthHeaders();
+
+  const res = await axios.delete(
+    this.url + "/collection/" + id,
+    { headers }
+  );
+
+  return res.data;
+}
+
 }
 
 export default new RoleRepo();

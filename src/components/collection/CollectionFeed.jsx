@@ -1,5 +1,4 @@
 
-import { useRef } from "react";
 import {
   IonInfiniteScroll,
   IonInfiniteScrollContent,
@@ -7,8 +6,6 @@ import {
 
 import usePaginatedResource from "../../core/usePaginatedResource";
 
-import DashboardItem from "../page/DashboardItem";
-import BookDashboardItem from "./BookDashboardItem";
 import FeedItem from "./FeedItem";
 
 // Keep the selector stable between renders.

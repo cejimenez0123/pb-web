@@ -117,12 +117,16 @@ const userSlice = createSlice({
              if (payload?.error) state.error = payload.error
             state.loading = false
         })
-        .addCase(fetchNotifcations.fulfilled, (state, { payload }) => {
-            state.notifications = payload
-        })
-        .addCase(addNotification.type, (state, payload) => {
-            state.notifications = payload
-        })
+      .addCase(fetchNotifcations.fulfilled, (state, { payload }) => {
+    state.notifications = payload?.items ?? [];
+})
+    .addCase(addNotification.type, (state, { payload }) => {
+    if (!payload) return;
+
+    state.notifications = Array.isArray(payload)
+        ? payload
+        : [...state.notifications, payload];
+})
         .addCase(createProfile.rejected, (state, { payload }) => {
             state.loading = false
         })
@@ -229,10 +233,11 @@ const userSlice = createSlice({
              state.loading = true
         })
     .addCase(signOutAction.fulfilled, (state) => {
-    state.currentProfile = null
-    state.loading = false
-    state.signedIn = false
-    state.authResolved = true  // ← auth resolved, user is simply logged out
+    state.currentProfile = null;
+    state.notifications = [];
+    state.loading = false;
+    state.signedIn = false;
+    state.authResolved = true;
 })
         .addCase(signOutAction.rejected, (state, { payload }) => {
             state.error = payload.error

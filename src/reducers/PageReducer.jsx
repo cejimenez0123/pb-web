@@ -188,8 +188,7 @@ const pageSlice = createSlice({
         state.error = payload.error
       })
       .addCase(deleteStory.fulfilled, (state, { payload }) => {
-        // console.log("PAY")
-        // console.log(payload)
+    
   state.pageInView = null;
 let list = state?.pagesInView??[]
   state.pagesInView = list.filter(

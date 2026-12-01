@@ -33,83 +33,219 @@ const createProfile= createAsyncThunk("users/createProfile",async (params,thunkA
     }
     return data
  })
- const markNotificationsRead = createAsyncThunk(
+
+const markNotificationsRead = createAsyncThunk(
   "notifications/markRead",
-  async (_, { getState, rejectWithValue }) => {
+  async (_, { rejectWithValue }) => {
     try {
-      const data = await profileRepo.markNotificationsRead();
-      return data;
-    } catch (e) {
-      return rejectWithValue(e.response?.data ?? e.message);
+      return await profileRepo.markNotificationsRead();
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error ||
+          error.response?.data ||
+          error.message ||
+          "Unable to mark notifications as read."
+      );
     }
   }
 );
- const fetchNotifcations = createAsyncThunk("users/fetchNotifications",async (params,thunkApi)=>{
- 
-        // const {profile}=params
-        let items =[]
-    
 
-             let data = await profileRepo.notifications(params)
-          
-             const payload = data
-           
-             if(payload){
-              
-                let seen = []
-                const{collections, comments,following,followers}=payload
-                let newFollowers = followers?followers.map(follow=>{return{type:"follower",item:follow}}):[]
-                let newComs = comments?comments.map(com=>{return{type:"comment",item:com}}):[]
-                let newFollowContent = following?following.map(fol=>{
-                    
-                   return fol.following.stories.map(story=>{
-                        return {type:"story",item:story,profile:fol.following}
-                    })
-                }).flat():[]
-                let newCols = collections? collections.filter(item=>item.storyIdList!=0).map(col=>{
-                 
-                    let storyList = col.storyIdList
-                   let latest=storyList.sort((a,b)=>{
-                        return b.created>a.created 
-                    })[0].story
-                    return {type:"collection",item:latest,collection:col}
-                }):[]
-                let list = [...newComs,...newFollowContent,...newCols,...newFollowers].filter(item => {
-                    
-                    let found = seen.find(i=>i.item.id==item.item.id)
-                   
-                    if (!found) {
-                      seen.push(item);
-                      return true;
-                    }
-                    return false;
-                  })
-                let sorted = seen.sort((a,b)=>{
-                    return b.item.created>a.item.created 
-                })
-                const index = sorted.findIndex(item => {
-                    const today = new Date();
-                    const yesterday = new Date(today);
-                    yesterday.setDate(today.getDate() - 1);
-                  
-                    return new Date(item.item.created) < yesterday
-                });
-            
-                const before = sorted.slice(0, index);
-                const after = sorted.slice(index); 
-                const newItemArray = [Enviroment.blankPage]; 
-                const newArray = before.concat(newItemArray, after);
-                items = [...items,...newArray]
-                return items
-            }
-               
-        
-        
-         
+const fetchNotifcations = createAsyncThunk(
+  "users/fetchNotifications",
+  async (params, { rejectWithValue }) => {
+    try {
+      const data = await profileRepo.notifications(params);
 
-          return data
-  
- })
+      return {
+        items: Array.isArray(data?.items) ? data.items : [],
+        totalCount: Number(data?.totalCount) || 0,
+        skip: Number(data?.skip) || 0,
+        take: Number(data?.take) || 10,
+        lastNotified: data?.lastNotified || null,
+      };
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.error ||
+          error.response?.data ||
+          error.message ||
+          "Unable to fetch notifications."
+      );
+    }
+  }
+);
+
+// const fetchNotifcations = createAsyncThunk(
+//   "users/fetchNotifications",
+//   async (params, { rejectWithValue }) => {
+//     try {
+//       const data = await profileRepo.notifications(params);
+
+//       return {
+//         items: Array.isArray(data?.items) ? data.items : [],
+//         totalCount: Number(data?.totalCount) || 0,
+//       };
+//     } catch (error) {
+//       return rejectWithValue(
+//         error.response?.data?.error ||
+//           error.response?.data ||
+//           error.message ||
+//           "Unable to fetch notifications."
+//       );
+//     }
+//   }
+// );
+
+// const fetchNotifcations = createAsyncThunk(
+//   "users/fetchNotifications",
+//   async (params, { rejectWithValue }) => {
+//     try {
+//       const data = await profileRepo.notifications(params);
+
+//       if (!data) return [];
+
+//       const {
+//         collections = [],
+//         comments = [],
+//         following = [],
+//         followers = [],
+//         accessRequests = [],
+//         lastNotified,
+//       } = data;
+
+//       const activity = [];
+
+//       const readBefore = lastNotified
+//         ? new Date(lastNotified).getTime()
+//         : 0;
+
+//       const isRead = (dateValue) => {
+//         const timestamp = new Date(dateValue || 0).getTime();
+
+//         return (
+//           Number.isFinite(timestamp) &&
+//           timestamp <= readBefore
+//         );
+//       };
+
+//       const addActivity = (notification) => {
+//         activity.push({
+//           ...notification,
+//           isRead: isRead(notification.date),
+//         });
+//       };
+
+//       // New comments on the current user's stories.
+//       comments.forEach((comment) => {
+//         addActivity({
+//           type: "comment",
+//           item: comment,
+//           date: comment.updated || comment.created,
+//           itemId: `comment:${comment.id}`,
+//         });
+//       });
+
+//       // New stories from profiles the current user follows.
+//       following.forEach((follow) => {
+//         const followedProfile = follow.following;
+
+//         (followedProfile?.stories || []).forEach((story) => {
+//           addActivity({
+//             type: "story",
+//             item: story,
+//             profile: followedProfile,
+//             date: story.created || story.updated,
+//             itemId: `story:${story.id}`,
+//           });
+//         });
+//       });
+
+//       // Updates to collections the current user can access.
+//       collections.forEach((collection) => {
+//         const storyEntries = [...(collection.storyIdList || [])]
+//           .filter((entry) => entry?.story)
+//           .sort((a, b) => {
+//             const dateA = new Date(
+//               a.story.updated || a.story.created || a.created || 0
+//             ).getTime();
+
+//             const dateB = new Date(
+//               b.story.updated || b.story.created || b.created || 0
+//             ).getTime();
+
+//             return dateB - dateA;
+//           });
+
+//         const latestStory = storyEntries[0]?.story;
+
+//         if (!latestStory) return;
+
+//         const date =
+//           latestStory.updated ||
+//           latestStory.created ||
+//           storyEntries[0]?.created;
+
+//         addActivity({
+//           type: "collection",
+//           item: latestStory,
+//           collection,
+//           date,
+//           itemId: `collection:${collection.id}:${latestStory.id}`,
+//         });
+//       });
+
+//       // Approved new followers only. Pending follows are requests.
+//       followers.forEach((follow) => {
+//         if (!follow?.follower || follow.approved === false) return;
+
+//         addActivity({
+//           type: "follower",
+//           item: follow,
+//           date: follow.created,
+//           itemId: `follower:${follow.id}`,
+//         });
+//       });
+
+//       // Pending profile, story, and collection access requests.
+//       const requestItems = accessRequests
+//         .filter((request) => request && request.approved === false)
+//         .map((request) => ({
+//           type: "accessRequest",
+//           request,
+//           date: request.created,
+//           itemId: `request:${request.type}:${request.id}`,
+//         }));
+
+//       // Deduplicate activity while preserving distinct notification types.
+//       const uniqueActivity = Array.from(
+//         new Map(
+//           activity.map((item) => [item.itemId, item])
+//         ).values()
+//       );
+
+//       const sortByDate = (a, b) => {
+//         const dateA = new Date(a.date || 0).getTime();
+//         const dateB = new Date(b.date || 0).getTime();
+
+//         return (
+//           (Number.isFinite(dateB) ? dateB : 0) -
+//           (Number.isFinite(dateA) ? dateA : 0)
+//         );
+//       };
+
+//       return [
+//         ...requestItems.sort(sortByDate),
+//         ...uniqueActivity.sort(sortByDate),
+//       ];
+//     } catch (error) {
+//       return rejectWithValue(
+//         error.response?.data?.error ||
+//           error.response?.data ||
+//           error.message ||
+//           "Unable to fetch notifications."
+//       );
+//     }
+//   }
+// );
 
 const uploadProfilePicture = createAsyncThunk(
   "users/uploadProfilePicture",

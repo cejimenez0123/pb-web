@@ -92,7 +92,7 @@ useIonViewWillEnter(
 
   const handleSelectStory = (story) => {
     if (!story?.id) return;
-    console.log("WRITE:"+story.id)
+
 dispatch(setPageInView({page:story}))
     router.push(
 Paths.editor.createRoute(story.id)

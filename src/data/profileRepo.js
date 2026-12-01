@@ -80,16 +80,23 @@ try{
   throw e;
 }
     }
-    async notifications({seen,profile}){
-    let headers = await this.getAuthHeaders()
 
-        let res = await axios.get(this.url+"/me/alert",{headers:headers,params:{
-seen:seen
-        }})
-     
-     return res.data
+async notifications({ seen, skip = 0, take = 10 } = {}) {
+  const headers = await this.getAuthHeaders();
 
-    }
+  const res = await axios.get(this.url + "/me/alert", {
+    headers,
+    params: {
+      seen,
+      skip,
+      take,
+    },
+  });
+
+  return res.data;
+}
+
+
     async register({uId,idToken,referralToken,writingSprintSlots,password,username,googleId,profilePicture,selfStatement,privacy}){
 
        const res = await axios.post(Enviroment.url+"/auth/register",{googleId,identityToken:idToken,referralToken,password,username,

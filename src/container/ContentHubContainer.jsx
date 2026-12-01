@@ -69,8 +69,7 @@ const [loadingEvents, setLoadingEvents] = useState(false);
 
   const [stories, setStories] = useState(EMPTY_ARRAY);
   const [loadingStories, setLoadingStories] = useState(false);
-  console.log("username")
-  console.log(currentProfile)
+ 
   const profileCollections = Array.isArray(
     currentProfile?.profileToCollections
   )
@@ -268,7 +267,7 @@ const suggestedEvent = useMemo(() => {
       .filter((item) => item?.collection?.id)
       .slice(0, 4);
   }, [profileCollections]);
-console.log(homeRooms)
+
 return {
   currentProfile,
   stories,
@@ -314,7 +313,7 @@ suggestedEvent
 
 
  const homeCol = getProfileCollectionId(currentProfile,"home")
-console.log(homeCol)
+
   const goToWrite = () => {
     router.push(Paths.write);
   };

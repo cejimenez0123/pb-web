@@ -214,7 +214,7 @@ const tabs = [
     return <EmptyProfileState />;
   }
 
-  console.log(tabs)
+  
   return (
     <IonContent scrollY={true} fullscreen={true}>
       <ErrorBoundary>

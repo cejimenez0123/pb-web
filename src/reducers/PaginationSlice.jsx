@@ -52,9 +52,15 @@ const paginationSlice = createSlice({
 
       .addCase(resetKey, (state, action) => {
         const { key } = action.payload;
-        if (!key) return;
+        const entry = state.byKey[key];
 
-        state.byKey[key] = createPaginationEntry();
+        if (!entry) return;
+
+        entry.pages = {};
+        entry.currentPage = 1;
+        entry.totalCount = 0;
+        entry.loading = false;
+        entry.error = null;
       })
 
       .addCase(setCurrentPage, (state, action) => {
@@ -111,18 +117,21 @@ const paginationSlice = createSlice({
 
         let removed = false;
 
-        updateItemsInPages(entry.pages, (items) => {
-          const filtered = items.filter((item) => {
-            if (item.id === id) {
+        updateItemsInPages(entry.pages, (items) =>
+          items.filter((item) => {
+            const itemId =
+              item.id ||
+              item.itemId ||
+              item.request?.id;
+
+            if (itemId === id) {
               removed = true;
               return false;
             }
 
             return true;
-          });
-
-          return filtered;
-        });
+          })
+        );
 
         if (removed && entry.totalCount > 0) {
           entry.totalCount -= 1;
@@ -132,102 +141,3 @@ const paginationSlice = createSlice({
 });
 
 export default paginationSlice;
-
-
-// import { createSlice } from "@reduxjs/toolkit";
-// import { setPaginationLoading, initKey, setPageData,removeFromPaginatedKey, resetKey, setCurrentPage, updatePaginatedItem } from "../actions/PageActions";
-
-// const initialState = {
-//     byKey: {},
-// };
-
-// const ensureKey = (state, key) => {
-//     if (!key) return;
-//     if (!state.byKey[key]) {
-//         state.byKey[key] = {
-//             pages: {},
-//             totalCount: 0,
-//             loading: false,
-//             error: null,
-//         };
-//     }
-// };
-
-// const paginationSlice = createSlice({
-//     name: "pagination",
-//     initialState,
-//     extraReducers(builder) {
-//         builder
-//         .addCase(resetKey, (state, action) => {
-//     const { key } = action.payload;
-//     state.byKey[key] = {
-//         pages: {},
-//         totalCount: 0,
-//         loading: false,
-//         error: null,
-//     };
-// }).addCase(setCurrentPage.type, (state, action) => {
-//     const { key, page } = action.payload;
-//     ensureKey(state, key);
-//     state.byKey[key].currentPage = page;
-// })
-//         .addCase(initKey.type, (state, action) => {
-//             const { key } = action.payload;
-//             ensureKey(state, key);
-//         }).addCase(updatePaginatedItem.type, (state, action) => {
-//   const { key, item } = action.payload;
-//   const existing = state.byKey[key];
-//   if (!existing) return;
-//   const pages = existing.pages;
-//   for (const p in pages) {
-//     if (!Array.isArray(pages[p])) continue;
-//     pages[p] = pages[p].map(i => i.id === item.id ? { ...i, ...item } : i);
-//   }
-// })
-
-//         .addCase(setPageData.type, (state, action) => {
-//             const { key, page, items, totalCount } = action.payload;
-//             ensureKey(state, key);
-//             state.byKey[key].pages[page] = items;
-//             if (typeof totalCount === "number") {
-//                 state.byKey[key].totalCount = totalCount;
-//             }
-//         })
-//         .addCase(setPaginationLoading, (state, action) => {
-//             const { key, loading } = action.payload;
-//             ensureKey(state, key);
-//             state.byKey[key].loading = loading;
-//         })
-//         .addCase(removeFromPaginatedKey, (state, action) => {
-//   const { key, id } = action.payload;
-
-//   if (!state.byKey[key]) return;
-
-//   const pages = state.byKey[key].pages;
-//   let removed = false;
-
-//   for (const p in pages) {
-//     if (!Array.isArray(pages[p])) continue;
-
-//     const previousLength = pages[p].length;
-
-//     pages[p] = pages[p].filter(
-//       (item) => item.id !== id
-//     );
-
-//     if (pages[p].length < previousLength) {
-//       removed = true;
-//     }
-//   }
-
-//   if (
-//     removed &&
-//     typeof state.byKey[key].totalCount === "number"
-//   ) {
-//     state.byKey[key].totalCount -= 1;
-//   }
-// })
-
-// }})
-
-// export default paginationSlice;

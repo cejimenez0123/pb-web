@@ -260,8 +260,7 @@ const { items, getMore, hasMore, isLoading } = useCollectionFeed({
   },
   enabled: !!homeCol?.id,
 });
-console.log(homeCol)
-console.log(items)
+
 
 const fetchSubCollections = useCallback(async (skip, take) => {
   if (!homeCol?.id) return [];

@@ -184,16 +184,28 @@ body:"max-w-3xl mx-auto px-2  w-[100%]",
     flex flex-col px-4 text-left  
  
   `,
+
 base: [
-  "relative  font-open-sans" ,
+  "relative font-open-sans",
   "flex flex-col",
-  
-  "w-[100%]",
-  "min-w-[100%] min-h-[100%]",
+  "w-[100%] min-w-0",
+  "min-h-0",
   "overflow-hidden",
-  "bg-plumb-surface  text-plumb-ink",
+  "box-border",
+  "bg-plumb-surface text-plumb-ink",
   "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
 ].join(" "),
+
+// base: [
+//   "relative  font-open-sans" ,
+//   "flex flex-col",
+  
+//   "w-[100%]",
+//   "min-w-[100%] min-h-[100%]",
+//   "overflow-hidden",
+//   "bg-plumb-surface  text-plumb-ink",
+//   "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
+// ].join(" "),
   // Use when the page itself should scroll
   scroll: [
   
@@ -1795,20 +1807,13 @@ menuButton: [
     "font-medium",
   ].join(" "),
 mobileNative: [
-  "fixed",
-  "flex flex-row justify-between px-4",
-  "top-0",
-  "left-0",
-  "right-0",
+  "fixed flex flex-row justify-between px-4",
+  "top-0 left-0 right-0",
   "z-[100]",
-  "w-[100%]",
-  "box-border",
-   "bg-plumb-mintHover dark:bg-plumb-dark-surface",
+  "w-[100%] box-border",
+  "bg-plumb-mintHover dark:bg-plumb-dark-surface",
   "border-b border-plumb-mint dark:border-plumb-darkBorder",
   "pt-[env(safe-area-inset-top,0px)]",
-  
-  "border-b",
-  "border-border-default",
 ].join(" "),
 
 mobileNativeInner: [
@@ -2262,6 +2267,7 @@ event: {
 }
 ,
 dashboardItem: {
+  permissionButton:[" border-1 px-4  font-semibold text-plumb-surface dark:border-plumb-surface bg-plumb-mint dark:bg-transparent py-3 rounded-full border border-plumb-mint"].join(" "),
   titleButton: [
     "block w-fit font-serif  bg-transparent max-w-full rounded-md text-left",
     "focus-visible:outline-none focus-visible:ring-2",

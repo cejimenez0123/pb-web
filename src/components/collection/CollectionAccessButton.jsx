@@ -138,7 +138,7 @@ export default function CollectionAccessButton({
   };
 
   return (
-    <button
+    <div
       type="button"
       onClick={handleRequestAccess}
       disabled={
@@ -167,6 +167,6 @@ export default function CollectionAccessButton({
         : accessStatus === "approved"
         ? "Access granted"
         : "Request access"}
-    </button>
+    </div>
   );
 }

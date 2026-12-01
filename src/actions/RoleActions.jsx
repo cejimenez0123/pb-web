@@ -10,6 +10,28 @@ const getErrorMessage = (err) =>
 
 // STORY
 
+const deleteStoryRole = createAsyncThunk(
+  "roles/deleteStoryRole",
+  async ({ id }, thunkApi) => {
+    try {
+      return await roleRepo.deleteStoryRole({ id });
+    } catch (err) {
+      return thunkApi.rejectWithValue(getErrorMessage(err));
+    }
+  }
+);
+
+const deleteCollectionRoleRequest = createAsyncThunk(
+  "roles/deleteCollectionRoleRequest",
+  async ({ id }, thunkApi) => {
+    try {
+      return await roleRepo.deleteCollectionRoleRequest({ id });
+    } catch (err) {
+      return thunkApi.rejectWithValue(getErrorMessage(err));
+    }
+  }
+);
+
 const patchRoles = createAsyncThunk(
   "roles/patchRoles",
   async (params, thunkApi) => {
@@ -126,4 +148,6 @@ export {
   fetchCollectionRoles,
   postCollectionRole,
   deleteCollectionRole,
+  deleteStoryRole,
+  deleteCollectionRoleRequest
 };
