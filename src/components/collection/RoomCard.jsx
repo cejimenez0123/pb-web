@@ -14,6 +14,9 @@ dark:bg-transparent
         min-w-0
         items-center
         gap-4
+        min-w-[22em]
+        h-[10rem]
+        
         rounded-2xl
         border
         border-soft/15
@@ -68,8 +71,13 @@ dark:bg-transparent
         </h3>
      
 </div>
-        <p className="mt-1 truncate    dark:hover:text-plumb-mintLight
-            dark:hover:border-plumb-mintLight text-sm text-soft/55 dark:text-cream/50">
+           <p className="
+          mt-1
+          text-sm
+          text-soft/55
+          dark:text-cream/50
+          line-clamp-2
+        ">
           {room.purpose || "Writing space"}
         </p>
       </div>

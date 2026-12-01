@@ -22,7 +22,7 @@ import RoomCard from '../components/collection/RoomCard.jsx';
 import { Capacitor } from '@capacitor/core';
 
 
-const SECTION_HEADER_ROW = "flex items-center justify-between px-4 max-w-3xl mx-auto";
+const SECTION_HEADER_ROW = "flex items-center mb-4 justify-between px-4 max-w-3xl mx-auto";
 const H_SCROLL_WRAP = "pl-4 -mx-4 sm:mx-0";
 const H_SCROLL_ROW = "flex flex-row gap-4";
 
@@ -93,7 +93,8 @@ const isNative = Capacitor.isNativePlatform()
         {/* Communities */}
         <div  className={""}>
           <div className={SECTION_HEADER_ROW}>
-            <SectionHeader title="Communities" />
+            <SectionHeader title="Communities" 
+            description={"Creative networks built around shared interests, people, and collective experiences."}/>
           </div>
           <div className={H_SCROLL_WRAP}>
             <HorizontalScroll>
@@ -117,7 +118,8 @@ const isNative = Capacitor.isNativePlatform()
         {/* Collections */}
   <div  className={[""].join(" ")}>
           <div className={SECTION_HEADER_ROW}>
-            <SectionHeader title="Rooms" />
+            <SectionHeader title="Rooms"
+            description={"Spaces to gather, exchange ideas, collaborate, and create around a shared purpose."} />
           </div>
           <div className={H_SCROLL_WRAP}>
             <HorizontalScroll>
