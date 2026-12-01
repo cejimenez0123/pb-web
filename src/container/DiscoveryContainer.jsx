@@ -117,7 +117,7 @@ const isNative = Capacitor.isNativePlatform()
         {/* Collections */}
   <div  className={[""].join(" ")}>
           <div className={SECTION_HEADER_ROW}>
-            <SectionHeader title="Collections" />
+            <SectionHeader title="Rooms" />
           </div>
           <div className={H_SCROLL_WRAP}>
             <HorizontalScroll>

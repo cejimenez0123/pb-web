@@ -185,27 +185,27 @@ body:"max-w-3xl mx-auto px-2  w-[100%]",
  
   `,
 
-base: [
-  "relative font-open-sans",
-  "flex flex-col",
-  "w-[100%] min-w-0",
-  "min-h-0",
-  "overflow-hidden",
-  "box-border",
-  "bg-plumb-surface text-plumb-ink",
-  "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
-].join(" "),
-
 // base: [
-//   "relative  font-open-sans" ,
+//   "relative font-open-sans",
 //   "flex flex-col",
-  
-//   "w-[100%]",
-//   "min-w-[100%] min-h-[100%]",
+//   "w-[100%] min-w-0",
+//   "min-h-0",
 //   "overflow-hidden",
-//   "bg-plumb-surface  text-plumb-ink",
+//   "box-border",
+//   "bg-plumb-surface text-plumb-ink",
 //   "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
 // ].join(" "),
+
+base: [
+  "relative  font-open-sans" ,
+  "flex flex-col",
+  
+  "w-[100%]",
+  "max-w-[100vw] min-h-[100%]",
+  "overflow-hidden",
+  "bg-plumb-surface  text-plumb-ink",
+  "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
+].join(" "),
   // Use when the page itself should scroll
   scroll: [
   
