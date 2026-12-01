@@ -691,9 +691,7 @@ function RootRoute() {
                     render={() => (
                       <PageWrapper>
                         <CollectionContainer
-                          currentProfile={
-                            currentProfile
-                          }
+                       
                         />
                       </PageWrapper>
                     )}

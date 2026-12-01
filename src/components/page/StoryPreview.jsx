@@ -5,7 +5,11 @@ import styles from "../../styles/style";
 
 const DEFAULT_PREVIEW_LENGTH = 300;
 
-function StoryPreview({ html, page, shortenTo = DEFAULT_PREVIEW_LENGTH }) {
+function StoryPreview({
+  html,
+  page,
+  shortenTo = DEFAULT_PREVIEW_LENGTH,
+}) {
   const previewHtml = useMemo(() => {
     const source = html ?? page?.data ?? "";
 
@@ -17,19 +21,22 @@ function StoryPreview({ html, page, shortenTo = DEFAULT_PREVIEW_LENGTH }) {
       return source;
     }
 
-    // html-truncate preserves HTML structure while limiting text length.
     return truncate(source, Math.floor(limit), {
       ellipsis: "…",
     });
   }, [html, page?.data, shortenTo]);
 
+  if (!previewHtml.trim()) return null;
+
   return (
-    <div className={styles.page.contentContainer}>
+    <article className={styles.page.contentContainer}>
       <div
-        className={styles.page.content}
-        dangerouslySetInnerHTML={{ __html: previewHtml }}
+        className={`${styles.page.content} min-w-0 max-w-full overflow-hidden`}
+        dangerouslySetInnerHTML={{
+          __html: previewHtml,
+        }}
       />
-    </div>
+    </article>
   );
 }
 

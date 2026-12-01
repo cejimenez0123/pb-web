@@ -664,12 +664,6 @@ const margin = `
               <div
                 className={`${PAGE} ${SECTION}`}
               >
-{/* 
-                <SectionHeading
-                  eyebrow="Beyond this room"
-                  title="Explore"
-                  description="A few other places you might wander into."
-                /> */}
 
                 <div className="mt-7">
                   <ExploreList

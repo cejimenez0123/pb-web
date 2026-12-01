@@ -9,6 +9,7 @@ import usePaginatedResource from "../../core/usePaginatedResource";
 
 import DashboardItem from "../page/DashboardItem";
 import BookDashboardItem from "./BookDashboardItem";
+import FeedItem from "./FeedItem";
 
 // Keep the selector stable between renders.
 const selectFeedResponse = (response) => ({
@@ -18,44 +19,6 @@ const selectFeedResponse = (response) => ({
 
 // ─── Feed item ───────────────────────────────────────────────────────────────
 
-function FeedItem({
-  item,
-  index,
-  forFeedback,
-  shortenTo,
-  isGrid,
-}) {
-  const kind = String(item?.kind ?? "").toLowerCase();
-  const content = item?.content;
-
-  if (!content?.id) return null;
-
-  // Pages / stories are the primary feed content.
-  if (kind === "page" || kind === "story") {
-    return (
-      <DashboardItem
-        key={content.id}
-        item={content}
-        page={content}
-        index={index}
-        shortenTo={shortenTo}
-        forFeedback={forFeedback}
-        isGrid={isGrid}
-      />
-    );
-  }
-
-  // Books, rooms, and collections.
-  if (["book", "room","library","feedback", "collection"].includes(kind)) {
-    return (
-      <BookDashboardItem
-        book={content}
-      />
-    );
-  }
-
-  return null;
-}
 
 // ─── Collection Feed ────────────────────────────────────────────────────────
 

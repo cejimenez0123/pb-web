@@ -25,8 +25,10 @@ import {
 import {
   deleteCollectionRole,
   postCollectionRole,
+  fetchCollectionAccess,
 } from "../../actions/RoleActions";
 
+import CollectionAccessButton from "../../components/collection/CollectionAccessButton.jsx";
 import {
   postCollectionHistory,
 } from "../../actions/HistoryActions.js";
@@ -58,6 +60,7 @@ import grabId from "../../core/grabId.jsx";
 import { useMediaQuery } from "react-responsive";
 import CollectionFeed from "../../components/collection/CollectionFeed.jsx";
 import MemberTab from "../../components/room/MemberTab.jsx";
+import ExploreList from "../../components/collection/ExploreList.jsx";
 
 // ---------------------------------------------------------
 // Layout
@@ -100,7 +103,7 @@ const PRIMARY_BUTTON =
 // ---------------------------------------------------------
 
 export default function CollectionContainer() {
-
+const isNative = Capacitor.isNativePlatform()
 const id = grabId(location.pathname)
 const colId = id
   const dispatch = useDispatch();
@@ -115,17 +118,36 @@ const router = useIonRouter()
   const collection = useSelector(
     (state) => state.books.collectionInView
   );
+ 
 let works = []
 let rooms = []
 
-// if(collection.storyIdList || collection.childCollections){
-// works = collection?.storyIdList?.map(s=>s?.story)
-//  rooms = collection?.childColletions?.map(t=>t?.childCollection)??[]
-// }
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [tab, setTab] = useState(TABS.INSIDE);
-  const [bookmarkLoading, setBookmarkLoading] = useState(false);
+useEffect(() => {
+  if (
+    !collection?.id ||
+    String(collection.id) !== String(id)
+  ) {
+    return;
+  }
+
+  const sortedPages = [
+    ...(collection?.storyIdList ?? []),
+  ]
+    .filter((item) => item?.story)
+    .sort(
+      (a, b) => (a.index ?? 0) - (b.index ?? 0)
+    )
+    .map((item) => item?.story);
+
+  dispatch(setPagesInView({ pages: sortedPages }));
+}, [collection, id, dispatch]);
+const [loading, setLoading] = useState(true);
+const [loadError, setLoadError] = useState(false);
+const [accessData, setAccessData] = useState(null);
+const [accessDenied, setAccessDenied] = useState(false);
+
+const [tab, setTab] = useState(TABS.INSIDE);
+const [bookmarkLoading, setBookmarkLoading] = useState(false);
 
   const actionLock = useRef(false);
   const sentHistoryRef = useRef(null);
@@ -173,7 +195,6 @@ let rooms = []
   // -------------------------------------------------------
   // Load collection
   // -------------------------------------------------------
-
 useLayoutEffect(() => {
   let cancelled = false;
 
@@ -188,19 +209,18 @@ useLayoutEffect(() => {
 
     setLoading(true);
     setLoadError(false);
+    setAccessDenied(false);
+    setAccessData(null);
 
     try {
-      const action = currentProfile?.id
-        ? fetchCollectionProtected({ id })
-        : fetchCollection({ id });
+      if (currentProfile?.id) {
+        try {
+          const payload = await dispatch(
+            fetchCollectionProtected({ id })
+          ).unwrap();
 
-      const result = await dispatch(action);
+          if (cancelled) return;
 
-      if (cancelled) return;
-
-      checkResult(
-        result,
-        (payload) => {
           const col = payload?.collection;
 
           if (!col) {
@@ -218,31 +238,102 @@ useLayoutEffect(() => {
 
           dispatch(setPagesInView({ pages: sortedPages }));
           setLoading(false);
-        },
-        (error) => {
+          return;
+        } catch (protectedError) {
+          if (cancelled) return;
+
+          // The full collection was not accessible.
+          // Try retrieving only its access metadata.
+          try {
+            const metadata = await dispatch(
+              fetchCollectionAccess({
+                collectionId: id,
+              })
+            ).unwrap();
+
+            if (cancelled) return;
+
+            const accessCollection = metadata?.collection;
+            const existingRole = metadata?.role;
+
+            const canAccess =
+              metadata?.isOwner === true ||
+              existingRole?.approved === true;
+
+            if (
+              accessCollection?.id &&
+              accessCollection.isPrivate === true &&
+              !canAccess
+            ) {
+              setAccessData(metadata);
+              setAccessDenied(true);
+              setLoading(false);
+              return;
+            }
+          } catch (accessError) {
+            if (cancelled) return;
+
+            console.error(
+              "Unable to retrieve collection access:",
+              accessError
+            );
+          }
+
+          console.error(
+            "Protected collection load failed:",
+            protectedError
+          );
+
           setLoadError(true);
           setLoading(false);
 
           showAlert({
             message:
-              error?.status === 403
-                ? "You do not have permission to view this room."
-                : error?.message ||
-                  error ||
-                  "Failed to load this room.",
+              "We couldn't load this room. Please try again.",
             type: AlertType.error,
           });
+
+          return;
         }
-      );
+      }
+
+      // Preserve the existing public collection flow.
+      const payload = await dispatch(
+        fetchCollection({ id })
+      ).unwrap();
+
+      if (cancelled) return;
+
+      const col = payload?.collection;
+
+      if (!col) {
+        setLoadError(true);
+        setLoading(false);
+        return;
+      }
+
+      const sortedPages = [...(col.storyIdList ?? [])]
+        .filter((item) => item?.story)
+        .sort(
+          (a, b) => (a.index ?? 0) - (b.index ?? 0)
+        )
+        .map((item) => item.story);
+
+      dispatch(setPagesInView({ pages: sortedPages }));
+      setLoading(false);
     } catch (error) {
       if (cancelled) return;
+
+      console.error("Collection load failed:", error);
 
       setLoadError(true);
       setLoading(false);
 
       showAlert({
         message:
-          error?.message || "Unexpected error occurred.",
+          error?.message ||
+          error ||
+          "Failed to load this room.",
         type: AlertType.error,
       });
     }
@@ -254,6 +345,140 @@ useLayoutEffect(() => {
     cancelled = true;
   };
 }, [id, dispatch, currentProfile?.id]);
+const handleAccessChange = ({ status, role }) => {
+  setAccessData((previous) => {
+    if (!previous) return previous;
+
+    return {
+      ...previous,
+      role: role ?? previous.role,
+    };
+  });
+
+  if (status === "approved") {
+    setAccessDenied(false);
+    setLoading(true);
+
+    dispatch(fetchCollectionProtected({ id }))
+      .unwrap()
+      .then((payload) => {
+        const col = payload?.collection;
+
+        if (!col) {
+          setLoadError(true);
+          return;
+        }
+
+        const sortedPages = [...(col.storyIdList ?? [])]
+          .filter((item) => item?.story)
+          .sort(
+            (a, b) => (a.index ?? 0) - (b.index ?? 0)
+          )
+          .map((item) => item.story);
+
+        dispatch(setPagesInView({ pages: sortedPages }));
+        setLoadError(false);
+      })
+      .catch((error) => {
+        console.error(
+          "Unable to load approved collection:",
+          error
+        );
+
+        setAccessDenied(true);
+        setLoadError(false);
+
+        showAlert({
+          message:
+            "Your access was approved, but the room couldn't be loaded yet.",
+          type: AlertType.error,
+        });
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }
+};
+// useLayoutEffect(() => {
+//   let cancelled = false;
+
+//   dispatch(setPagesInView({ pages: [] }));
+
+//   async function loadCollection() {
+//     if (!id) {
+//       setLoadError(true);
+//       setLoading(false);
+//       return;
+//     }
+
+//     setLoading(true);
+//     setLoadError(false);
+
+//     try {
+//       const action = currentProfile?.id
+//         ? fetchCollectionProtected({ id })
+//         : fetchCollection({ id });
+
+//       const result = await dispatch(action);
+
+//       if (cancelled) return;
+
+//       checkResult(
+//         result,
+//         (payload) => {
+//           const col = payload?.collection;
+
+//           if (!col) {
+//             setLoadError(true);
+//             setLoading(false);
+//             return;
+//           }
+
+//           const sortedPages = [...(col.storyIdList ?? [])]
+//             .filter((item) => item?.story)
+//             .sort(
+//               (a, b) => (a.index ?? 0) - (b.index ?? 0)
+//             )
+//             .map((item) => item.story);
+
+//           dispatch(setPagesInView({ pages: sortedPages }));
+//           setLoading(false);
+//         },
+//         (error) => {
+//           setLoadError(true);
+//           setLoading(false);
+
+//           showAlert({
+//             message:
+//               error?.status === 403
+//                 ? "You do not have permission to view this room."
+//                 : error?.message ||
+//                   error ||
+//                   "Failed to load this room.",
+//             type: AlertType.error,
+//           });
+//         }
+//       );
+//     } catch (error) {
+//       if (cancelled) return;
+
+//       setLoadError(true);
+//       setLoading(false);
+
+//       showAlert({
+//         message:
+//           error?.message || "Unexpected error occurred.",
+//         type: AlertType.error,
+//       });
+//     }
+//   }
+
+//   loadCollection();
+
+//   return () => {
+//     cancelled = true;
+//   };
+// }, [id, dispatch, currentProfile?.id]);
 
   // -------------------------------------------------------
   // Home / Archive system rooms
@@ -597,61 +822,73 @@ const handleArchive = () =>
   // -------------------------------------------------------
 
   // Do not render the previous room while a new route is loading.
-  if (
-    loading ||
-    (collection && !isCurrentCollection && !loadError)
-  ) {
-    return <CollectionLoading />;
-  }
+// -------------------------------------------------------
+// Access denied
+// -------------------------------------------------------
 
-  // -------------------------------------------------------
-  // Access denied
-  // -------------------------------------------------------
+if (
+  accessDenied &&
+  accessData?.collection?.id &&
+  String(accessData.collection.id) === String(id)
+) {
+  const initialAccessStatus = accessData.isOwner
+    ? "approved"
+    : accessData.role?.approved
+    ? "approved"
+    : accessData.role
+    ? "pending"
+    : "none";
 
-  if (
-    isCurrentCollection &&
-    !loading &&
-    !canSee
-  ) {
-    return (
-      <IonContent
-        scrollY={true}
-       
-        fullscreen
-      >
-        <ErrorBoundary>
-         <main className={styles.pageShell.base+" "+styles.pageShell.padded}>
-            <div className={``}>
-              <div className="mx-auto max-w-xl text-center">
-                <p className="mb-4 text-xs uppercase tracking-[0.18em] text-text-secondary">
-                  Room
-                </p>
+  return (
+    <IonContent scrollY={true} fullscreen>
+      <ErrorBoundary>
+        <main
+          className={
+            styles.pageShell.base +
+            " " +
+            styles.pageShell.padded
+          }
+        >
+          <div className="mx-auto max-w-xl">
+            <div className="text-center">
+              <p className="mb-4 text-xs uppercase tracking-[0.18em] text-text-secondary">
+                Room
+              </p>
 
-                <h1 className="mb-4 font-serif text-3xl sm:text-4xl text-text-primary dark:text-cream">
-                  This room is private.
-                </h1>
+              <h1 className="mb-4 font-serif text-3xl sm:text-4xl text-text-primary dark:text-cream">
+                This room is private.
+              </h1>
 
-                <p className="mb-8 text-text-secondary dark:text-gray-300">
-                  You do not have permission to view
-                  what is inside this room.
-                </p>
+              <p className="mb-8 text-text-secondary dark:text-gray-300">
+                You do not have permission to view what is inside
+                this room. You can request access from its owner.
+              </p>
 
-               {(!Capacitor.isNativePlatform() && !isDesktop) && <div
-                  type="button"
-                  onClick={() =>
-                    router.goBack()
-                  }
-                  className={PRIMARY_BUTTON}
-                >
-                  Back to Room
-                </div>}
+              <div className="flex flex-wrap justify-center items-center gap-3">
+                <CollectionAccessButton
+                  collection={accessData.collection}
+                  initialStatus={initialAccessStatus}
+                  onAccessChange={handleAccessChange}
+                />
+
+                {!isNative && !isDesktop && (
+                  <button
+                    type="button"
+                    onClick={() => router.goBack()}
+                    className={SECONDARY_BUTTON}
+                  >
+                    Back to Rooms
+                  </button>
+                )}
               </div>
             </div>
-          </main>
-        </ErrorBoundary>
-      </IonContent>
-    );
-  }
+          </div>
+        </main>
+      </ErrorBoundary>
+    </IonContent>
+  );
+}
+
 
   // -------------------------------------------------------
   // Unavailable / failed load
@@ -684,7 +921,7 @@ const handleArchive = () =>
                   return to Rooms and try again.
                 </p>
 
-          {!Capacitor.isNativePlatform() && <div
+     {(!isNative && !isDesktop) && <div
                   type="button"
                   onClick={() =>
                     router.goBack()
@@ -704,7 +941,7 @@ const handleArchive = () =>
   // -------------------------------------------------------
   // Main
   // -------------------------------------------------------
-const isNative = Capacitor.isNativePlatform()
+
   return (
     <IonContent>
     <ErrorBoundary>
@@ -826,17 +1063,19 @@ type={collection.type}
  </div>  
 <div className="px-2 pb-36">
   {tab === TABS.INSIDE && isCurrentCollection && (
-  <CollectionFeed
-    key={collection.id}
-    collection={collection}
-    fetcher={fetchCollectionFeed}
-    pageSize={12}
-    emptyState={
-      <EmptyRoomContent
-        message="Nothing in this room yet."
-      />
-    }
-  />
+<CollectionFeed
+  key={collection.id}
+  collection={collection}
+  fetcher={fetchCollectionFeed}
+  pageSize={12}
+  router={router}
+  emptyState={
+    <EmptyRoomContent
+      message="Nothing in this room yet."
+    />
+  
+  }
+/>
 )}
 
 
@@ -884,7 +1123,7 @@ type={collection.type}
             </div>
           </section>
         )}
-     
+
       </main>
     </ErrorBoundary>
     </IonContent>
@@ -897,6 +1136,7 @@ type={collection.type}
 function AboutTab({
   collection,
 }) {
+  const isNative = Capacitor.isNativePlatform()
   return (
  <section className={["pt-8", styles.pageShell.body].filter(Boolean).join(" ")}>
       <RoomSectionHeading
@@ -1058,6 +1298,7 @@ function EmptyRoomContent({
 // =========================================================
 
 function CollectionLoading() {
+  const isNative = Capacitor.isNativePlatform()
   return (
     <main
       role="status"

@@ -1,13 +1,15 @@
 import { useIonRouter } from "@ionic/react";
 import ProfileCircle from "../components/profile/ProfileCircle";
 import styles from "../styles/style";
+import { Capacitor } from "@capacitor/core";
 
 function PlumbHead({isWorkshop=null,buttons=[],label=null,onClick,title="Untitled",yesBackText=false,backText="Rooms",type,purpose="",isPrivate=false,profile=null}){
+const isNative = Capacitor.isNativePlatform()
 
     return( <section className={styles.pageShell.head}>
       <div className={styles.pageShell.headInner}>
           {/* <div className={`w-full max-w-[52rem] mt-4 mx-auto  sm:px-6 lg:px-8" pt-10 pb-8 sm:pt-14`}> */}
-       {yesBackText &&     <button
+       {(yesBackText &&   isNative) &&  <button
               
                 onClick={onClick}
               

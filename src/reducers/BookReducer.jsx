@@ -141,17 +141,41 @@ state.loading = true
    
     state.loading = false
 })
-.addCase(addStoryListToCollection.fulfilled,(state,{payload})=>{
-  if(payload.collection){
-    let list = state.collections.filter(col=>col)
-    const index = list.findIndex(col=>col.id==payload.collection.id)
-    if (index >= 0) {
-      list[index]=payload.collection
-      state.collections = list
-    }
-  }
-})
+// .addCase(addStoryListToCollection.fulfilled,(state,{payload})=>{
+//   if(payload.collection){
+//     let list = state.collections.filter(col=>col)
+//     const index = list.findIndex(col=>col.id==payload.collection.id)
+//     if (index >= 0) {
+//       list[index]=payload.collection
+//       state.collections = list
+//     }
+//   }
+// })
+.addCase(addStoryListToCollection.fulfilled, (state, { payload }) => {
+  const updatedCollection = payload?.collection;
 
+  if (!updatedCollection?.id) return;
+
+  // Keep the currently viewed collection synchronized.
+  if (
+    String(updatedCollection.id) ===
+    String(state.collectionInView?.id)
+  ) {
+    state.collectionInView = updatedCollection;
+  }
+
+  // Also update the collection if it exists in the collections list.
+  const index = state.collections.findIndex(
+    (collection) =>
+      String(collection?.id) === String(updatedCollection.id)
+  );
+
+  if (index !== -1) {
+    state.collections[index] = updatedCollection;
+  }
+
+  state.loading = false;
+})
 .addCase(postCollectionRole.fulfilled,(state,{payload})=>{
     // if(payload.collection){
 state.collectionInView = payload.collection
@@ -287,33 +311,7 @@ state.collectionInView = payload.collection
     "";
   state.activeCollectionRequestId = null;
 })
-// .addCase(fetchCollection.rejected, (state, action) => {
-//   state.loading = false;
-//   state.error =
-//     action.payload?.error ??
-//     action.error?.message ??
-//     "";
-// }).addCase(fetchCollection.pending,(state)=>{
-//     state.loading=true
-// }).addCase(fetchCollection.fulfilled,(state,{payload})=>{
-//     state.collectionInView=payload.collection
 
-//     if(payload.collection && payload.collection.childCollections && payload.collection.childCollections.length){
-  
-//     state.collections = payload.collection.childCollections.map(cTc=>cTc.childCollection)
-//     state.collectionToCollectionsList = payload.collection.childCollections
-// }
-
-
-//     state.loading = false
-// }).addCase(fetchCollectionProtected.pending, (state) => {
-//     state.loading = true// ← should be true
-// }).addCase(fetchCollectionProtected.fulfilled,(state,{payload})=>{
-//     state.collectionInView = payload.collection
-
-//     if(payload.collection && payload.collection.childCollections && payload.collection.childCollections.length){
-//     state.collections = payload.collection.childCollections.map(cTc=>cTc.childCollection)}
-// })
 
 
 .addCase(removeContentByProfileId, (state, { payload }) => {

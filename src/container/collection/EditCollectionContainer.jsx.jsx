@@ -50,6 +50,9 @@ import { useDialog } from "../../domain/usecases/useDialog";
 import styles from "../../styles/style.js";
 import SectionHeader from "../../components/pieces/SectionHeader.jsx";
 import grabId from "../../core/grabId.jsx";
+import { Capacitor } from "@capacitor/core";
+import { isNative } from "lodash";
+import { useMediaQuery } from "react-responsive";
 
 const TAG_ICON = (
   <svg
@@ -250,7 +253,9 @@ const id = grabId(location.pathname)
   // =======================================================
   // HYDRATE EDITING STATE
   // =======================================================
-
+const isDesktop = useMediaQuery({
+  query: "(min-width: 1200px)",
+});
   useEffect(() => {
     if (!collectionMatchesRoute) return;
 
@@ -609,7 +614,7 @@ const id = grabId(location.pathname)
   // =======================================================
   // DELETE ROOM
   // =======================================================
-
+const isNative = Capacitor.isNativePlatform()
   const handleDelete = () => {
     if (!collectionMatchesRoute) return;
 
@@ -706,10 +711,17 @@ const id = grabId(location.pathname)
                 <span aria-hidden="true">
                   ←
                 </span>
-
-                <span>
+   {(!isNative && !isDesktop) && <span
+                  type="button"
+                  onClick={() =>
+                    router.goBack()
+                  }
+                  className={PRIMARY_BUTTON}
+                >
+             
                   Back to room
-                </span>
+                </span>}
+                
           
 </div>
 <span className={styles.pageShell.body}>
