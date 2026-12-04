@@ -1431,7 +1431,7 @@ const handleDelete = useCallback(async () => {
 
 
               <div className={CONTAINER}>
-                {(isNewStory )&& (<>
+                {(isNewStory && parameters?.data?.length > 30) && (<>
                   <PageTypeSelector
                     value={parameters.type}
                     onChange={(nextType) => {
@@ -1445,7 +1445,7 @@ const handleDelete = useCallback(async () => {
                     }}
                   />
 </>)}
-                        {(isNewStory&& parameters.data.trim().length>1 )&& (<>    <div
+                     <>    <div
                     className="
                       mx-auto mb-4 mt-4
                       flex w-fit flex-row
@@ -1487,7 +1487,7 @@ const handleDelete = useCallback(async () => {
                       );
                     })}
                   </div>
-               </> )}
+               </> 
                   <div className="editor-toolbar-wrapper">
                     <EditorDiv
                       page={pageInView}
