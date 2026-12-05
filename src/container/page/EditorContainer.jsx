@@ -1431,7 +1431,7 @@ const handleDelete = useCallback(async () => {
 
 
               <div className={CONTAINER}>
-                {(isNewStory && parameters?.data?.length > 30) && (<>
+                {!isIdValid && (<>
                   <PageTypeSelector
                     value={parameters.type}
                     onChange={(nextType) => {
