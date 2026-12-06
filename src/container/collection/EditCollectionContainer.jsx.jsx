@@ -4,7 +4,8 @@ import {
   useMemo,
   useState,
 } from "react";
-
+import { useIonViewWillEnter, useIonViewWillLeave } from "@ionic/react";
+import { useRef } from "react";
 import {
   IonContent,
   useIonRouter,
@@ -186,68 +187,147 @@ const id = grabId(location.pathname)
   // =======================================================
   // LOAD COLLECTION
   // =======================================================
+const requestRef = useRef(0);
+const activeRef = useRef(false);
 
-  useEffect(() => {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
+useIonViewWillEnter(() => {
+  activeRef.current = true;
 
-    let cancelled = false;
+  if (!id) {
+    setLoading(false);
+    return;
+  }
 
-    const loadCollection = async () => {
-      setLoading(true);
+  const requestId = ++requestRef.current;
 
-      try {
-        const result = await dispatch(
-          fetchCollectionProtected({ id })
-        );
+  const loadCollection = async () => {
+    setLoading(true);
 
-        if (cancelled) return;
+    try {
+      const result = await dispatch(
+        fetchCollectionProtected({ id })
+      );
 
-        checkResult(
-          result,
-          (payload) => {
-            if (!payload?.collection) {
-              showAlert({
-                message: "Unable to find this room.",
-                type: AlertType.error,
-              });
-            }
+      // Ignore results from an outdated request or inactive page.
+      if (
+        !activeRef.current ||
+        requestRef.current !== requestId
+      ) {
+        return;
+      }
 
-            setLoading(false);
-          },
-          (error) => {
-            setLoading(false);
-
+      checkResult(
+        result,
+        (payload) => {
+          if (!payload?.collection) {
             showAlert({
-              message:
-                error?.message ||
-                "Unable to load this room.",
+              message: "Unable to find this room.",
               type: AlertType.error,
             });
           }
-        );
-      } catch (error) {
-        if (cancelled) return;
 
-        setLoading(false);
+          setLoading(false);
+        },
+        (error) => {
+          setLoading(false);
 
-        showAlert({
-          message:
-            error?.message ||
-            "Unable to load this room.",
-          type: AlertType.error,
-        });
+          showAlert({
+            message:
+              error?.message ||
+              "Unable to load this room.",
+            type: AlertType.error,
+          });
+        }
+      );
+    } catch (error) {
+      if (
+        !activeRef.current ||
+        requestRef.current !== requestId
+      ) {
+        return;
       }
-    };
 
-    loadCollection();
+      setLoading(false);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [id, dispatch]);
+      showAlert({
+        message:
+          error?.message ||
+          "Unable to load this room.",
+        type: AlertType.error,
+      });
+    }
+  };
+
+  loadCollection();
+});
+
+useIonViewWillLeave(() => {
+  activeRef.current = false;
+
+  // Invalidates any outstanding request.
+  requestRef.current += 1;
+});
+  // useEffect(() => {
+  //   if (!id) {
+  //     setLoading(false);
+  //     return;
+  //   }
+
+  //   let cancelled = false;
+
+  //   const loadCollection = async () => {
+  //     setLoading(true);
+
+  //     try {
+  //       const result = await dispatch(
+  //         fetchCollectionProtected({ id })
+  //       );
+
+  //       if (cancelled) return;
+
+  //       checkResult(
+  //         result,
+  //         (payload) => {
+  //           if (!payload?.collection) {
+  //             showAlert({
+  //               message: "Unable to find this room.",
+  //               type: AlertType.error,
+  //             });
+  //           }
+
+  //           setLoading(false);
+  //         },
+  //         (error) => {
+  //           setLoading(false);
+
+  //           showAlert({
+  //             message:
+  //               error?.message ||
+  //               "Unable to load this room.",
+  //             type: AlertType.error,
+  //           });
+  //         }
+  //       );
+  //     } catch (error) {
+  //       if (cancelled) return;
+
+  //       setLoading(false);
+
+  //       showAlert({
+  //         message:
+  //           error?.message ||
+  //           "Unable to load this room.",
+  //         type: AlertType.error,
+  //       });
+  //     }
+  //   };
+
+  //   loadCollection();
+
+  //   return () => {
+  //     cancelled = true;
+  //   };
+  // }, [id, dispatch]);
 
   // =======================================================
   // HYDRATE EDITING STATE
@@ -1072,7 +1152,7 @@ buttonClass={"bg-transparent rounded-full  border-plumb-mint/70 text-plumb-mint/
 
                   <div className="px-5 mt-8 sm:px-6 pb-4">
 
-   <div className={styles.input.search.searchWrap}>
+   <div className={styles.input.search.searchWrap+" "}>
                   <span
                     aria-hidden="true"
                     className={styles.input.search.searchLabel}

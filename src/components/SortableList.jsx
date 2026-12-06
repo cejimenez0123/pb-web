@@ -53,6 +53,7 @@ export default function SortableList({
   const listItems = Array.isArray(items) ? items : [];
 
   const handleNavigate = useCallback((entry) => {
+    console.log("Navigating to entry:", entry);
     if (entry?.childCollection?.id) {
       router.push(
         Paths.collection.createRoute(entry.childCollection.id)

@@ -73,31 +73,7 @@ const TABS = {
 /**
  * Small reusable section heading.
  */
-function SelectionHeader({
-  eyebrow,
-  title,
-  count,
-}) {
-  return (
-    <div className="mb-3 flex items-end justify-between gap-4">
-      <div>
-        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-soft">
-          {eyebrow}
-        </p>
 
-        <h3 className="mt-1 text-lg font-semibold text-gray-900 dark:text-cream">
-          {title}
-        </h3>
-      </div>
-
-      {count > 0 ? (
-        <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
-          {count} selected
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * Selected items get their own compact undo area.
@@ -107,15 +83,7 @@ function SelectionHeader({
  */
 
 
-function EmptySelection({ children }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-gray-300 bg-base-bg px-6 py-10 text-center dark:border-gray-700 dark:bg-plumb-surface Dark">
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        {children}
-      </p>
-    </div>
-  );
-}
+
 
 export default function AddToCollectionContainer() {
   const router = useIonRouter();
@@ -529,7 +497,7 @@ purpose=" Select stories or Rooms to
 
           <section className={styles.pageShell.body}>
             <div className="flex flex-row gap-2">
-              <span className="">
+              <span className="pl-4">
               <select
                 value={filterType}
                 onChange={(event) =>

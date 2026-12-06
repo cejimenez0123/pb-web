@@ -46,8 +46,13 @@ import checkResult from "../../core/checkResult.js";
 import computePermissions from "../../core/compusePermissions.jsx";
 import useScrollTracking from "../../core/useScrollTracking.jsx";
 
-
-import { IonContent, useIonRouter } from "@ionic/react";
+import { useLocation } from "react-router-dom";
+import {
+  useIonRouter,
+  useIonViewWillEnter,
+  useIonViewWillLeave,
+  IonContent,
+} from "@ionic/react";
 
 import RoomPreview from "../../components/room/RoomPreview.jsx";
 import styles from "../../styles/style.js";
@@ -71,7 +76,12 @@ const TABS = {
   ABOUT: "about"
  
 };
-
+function getSortedCollectionPages(collection) {
+  return [...(collection?.storyIdList ?? [])]
+    .filter((item) => item?.story)
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+    .map((item) => item.story);
+}
 
  const tabs = [
       { key: TABS.INSIDE, label: "inside" },
@@ -119,28 +129,79 @@ const router = useIonRouter()
     (state) => state.books.collectionInView
   );
  
+  const isCurrentCollection =
+    Boolean(
+      id &&
+      collection?.id != null &&
+      String(collection.id) === String(id)
+    );
 let works = []
 let rooms = []
-
 useEffect(() => {
   if (
+    !activeRef.current ||
+    !currentProfile?.id ||
+    !isCurrentCollection ||
+    !collection?.id
+  ) {
+    return;
+  }
+
+  const historyKey = `${currentProfile.id}:${collection.id}`;
+
+  if (sentHistoryRef.current === historyKey) {
+    return;
+  }
+
+  sentHistoryRef.current = historyKey;
+
+  dispatch(
+    postCollectionHistory({
+      profile: currentProfile,
+      collection,
+    })
+  );
+}, [
+  currentProfile?.id,
+  collection?.id,
+  id,
+  isCurrentCollection,
+  dispatch,
+]);
+useEffect(() => {
+  if (
+    !activeRef.current ||
     !collection?.id ||
     String(collection.id) !== String(id)
   ) {
     return;
   }
 
-  const sortedPages = [
-    ...(collection?.storyIdList ?? []),
-  ]
-    .filter((item) => item?.story)
-    .sort(
-      (a, b) => (a.index ?? 0) - (b.index ?? 0)
-    )
-    .map((item) => item?.story);
-
-  dispatch(setPagesInView({ pages: sortedPages }));
+  dispatch(
+    setPagesInView({
+      pages: getSortedCollectionPages(collection),
+    })
+  );
 }, [collection, id, dispatch]);
+// useEffect(() => {
+//   if (
+//     !collection?.id ||
+//     String(collection.id) !== String(id)
+//   ) {
+//     return;
+//   }
+
+//   const sortedPages = [
+//     ...(collection?.storyIdList ?? []),
+//   ]
+//     .filter((item) => item?.story)
+//     .sort(
+//       (a, b) => (a.index ?? 0) - (b.index ?? 0)
+//     )
+//     .map((item) => item?.story);
+
+//   dispatch(setPagesInView({ pages: sortedPages }));
+// }, [collection, id, dispatch]);
 const [loading, setLoading] = useState(true);
 const [loadError, setLoadError] = useState(false);
 const [accessData, setAccessData] = useState(null);
@@ -151,17 +212,12 @@ const [bookmarkLoading, setBookmarkLoading] = useState(false);
 
   const actionLock = useRef(false);
   const sentHistoryRef = useRef(null);
-
+const requestRef = useRef(0);
+const activeRef = useRef(false);
   // -------------------------------------------------------
   // Verify that the Redux collection belongs to this route
   // -------------------------------------------------------
 
-  const isCurrentCollection =
-    Boolean(
-      id &&
-      collection?.id != null &&
-      String(collection.id) === String(id)
-    );
 
   // -------------------------------------------------------
   // Permissions
@@ -195,12 +251,16 @@ const [bookmarkLoading, setBookmarkLoading] = useState(false);
   // -------------------------------------------------------
   // Load collection
   // -------------------------------------------------------
-useLayoutEffect(() => {
-  let cancelled = false;
+useIonViewWillEnter(() => {
+  activeRef.current = true;
 
-  dispatch(setPagesInView({ pages: [] }));
+  const requestId = ++requestRef.current;
 
-  async function loadCollection() {
+  const isRequestCurrent = () =>
+    activeRef.current &&
+    requestRef.current === requestId;
+
+  const loadCollection = async () => {
     if (!id) {
       setLoadError(true);
       setLoading(false);
@@ -212,38 +272,21 @@ useLayoutEffect(() => {
     setAccessDenied(false);
     setAccessData(null);
 
+    // Avoid displaying stories from a previously visited room.
+    dispatch(setPagesInView({ pages: [] }));
+
     try {
+      let payload;
+
       if (currentProfile?.id) {
         try {
-          const payload = await dispatch(
+          payload = await dispatch(
             fetchCollectionProtected({ id })
           ).unwrap();
-
-          if (cancelled) return;
-
-          const col = payload?.collection;
-
-          if (!col) {
-            setLoadError(true);
-            setLoading(false);
-            return;
-          }
-
-          const sortedPages = [...(col.storyIdList ?? [])]
-            .filter((item) => item?.story)
-            .sort(
-              (a, b) => (a.index ?? 0) - (b.index ?? 0)
-            )
-            .map((item) => item.story);
-
-          dispatch(setPagesInView({ pages: sortedPages }));
-          setLoading(false);
-          return;
         } catch (protectedError) {
-          if (cancelled) return;
+          if (!isRequestCurrent()) return;
 
-          // The full collection was not accessible.
-          // Try retrieving only its access metadata.
+          // The full room may be private. Check access metadata.
           try {
             const metadata = await dispatch(
               fetchCollectionAccess({
@@ -251,7 +294,7 @@ useLayoutEffect(() => {
               })
             ).unwrap();
 
-            if (cancelled) return;
+            if (!isRequestCurrent()) return;
 
             const accessCollection = metadata?.collection;
             const existingRole = metadata?.role;
@@ -271,7 +314,7 @@ useLayoutEffect(() => {
               return;
             }
           } catch (accessError) {
-            if (cancelled) return;
+            if (!isRequestCurrent()) return;
 
             console.error(
               "Unable to retrieve collection access:",
@@ -279,30 +322,22 @@ useLayoutEffect(() => {
             );
           }
 
+          if (!isRequestCurrent()) return;
+
           console.error(
             "Protected collection load failed:",
             protectedError
           );
 
-          setLoadError(true);
-          setLoading(false);
-
-          showAlert({
-            message:
-              "We couldn't load this room. Please try again.",
-            type: AlertType.error,
-          });
-
-          return;
+          throw protectedError;
         }
+      } else {
+        payload = await dispatch(
+          fetchCollection({ id })
+        ).unwrap();
       }
 
-      // Preserve the existing public collection flow.
-      const payload = await dispatch(
-        fetchCollection({ id })
-      ).unwrap();
-
-      if (cancelled) return;
+      if (!isRequestCurrent()) return;
 
       const col = payload?.collection;
 
@@ -312,17 +347,16 @@ useLayoutEffect(() => {
         return;
       }
 
-      const sortedPages = [...(col.storyIdList ?? [])]
-        .filter((item) => item?.story)
-        .sort(
-          (a, b) => (a.index ?? 0) - (b.index ?? 0)
-        )
-        .map((item) => item.story);
+      dispatch(
+        setPagesInView({
+          pages: getSortedCollectionPages(col),
+        })
+      );
 
-      dispatch(setPagesInView({ pages: sortedPages }));
+      setLoadError(false);
       setLoading(false);
     } catch (error) {
-      if (cancelled) return;
+      if (!isRequestCurrent()) return;
 
       console.error("Collection load failed:", error);
 
@@ -332,20 +366,22 @@ useLayoutEffect(() => {
       showAlert({
         message:
           error?.message ||
-          error ||
-          "Failed to load this room.",
+          "We couldn't load this room. Please try again.",
         type: AlertType.error,
       });
     }
-  }
+  };
 
   loadCollection();
-
-  return () => {
-    cancelled = true;
-  };
 }, [id, dispatch, currentProfile?.id]);
-const handleAccessChange = ({ status, role }) => {
+
+useIonViewWillLeave(() => {
+  activeRef.current = false;
+
+  // Any outstanding request is now obsolete.
+  requestRef.current += 1;
+});
+const handleAccessChange = async ({ status, role }) => {
   setAccessData((previous) => {
     if (!previous) return previous;
 
@@ -355,50 +391,117 @@ const handleAccessChange = ({ status, role }) => {
     };
   });
 
-  if (status === "approved") {
+  if (status !== "approved" || !activeRef.current) return;
+
+  const requestId = ++requestRef.current;
+
+  const isRequestCurrent = () =>
+    activeRef.current &&
+    requestRef.current === requestId;
+
+  setAccessDenied(false);
+  setLoading(true);
+  setLoadError(false);
+
+  try {
+    const payload = await dispatch(
+      fetchCollectionProtected({ id })
+    ).unwrap();
+
+    if (!isRequestCurrent()) return;
+
+    const col = payload?.collection;
+
+    if (!col) {
+      setLoadError(true);
+      return;
+    }
+
+    dispatch(
+      setPagesInView({
+        pages: getSortedCollectionPages(col),
+      })
+    );
+
+    setLoadError(false);
     setAccessDenied(false);
-    setLoading(true);
+    setAccessData(null);
+  } catch (error) {
+    if (!isRequestCurrent()) return;
 
-    dispatch(fetchCollectionProtected({ id }))
-      .unwrap()
-      .then((payload) => {
-        const col = payload?.collection;
+    console.error(
+      "Unable to load approved collection:",
+      error
+    );
 
-        if (!col) {
-          setLoadError(true);
-          return;
-        }
+    setAccessDenied(true);
+    setLoadError(false);
 
-        const sortedPages = [...(col.storyIdList ?? [])]
-          .filter((item) => item?.story)
-          .sort(
-            (a, b) => (a.index ?? 0) - (b.index ?? 0)
-          )
-          .map((item) => item.story);
-
-        dispatch(setPagesInView({ pages: sortedPages }));
-        setLoadError(false);
-      })
-      .catch((error) => {
-        console.error(
-          "Unable to load approved collection:",
-          error
-        );
-
-        setAccessDenied(true);
-        setLoadError(false);
-
-        showAlert({
-          message:
-            "Your access was approved, but the room couldn't be loaded yet.",
-          type: AlertType.error,
-        });
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    showAlert({
+      message:
+        "Your access was approved, but the room couldn't be loaded yet.",
+      type: AlertType.error,
+    });
+  } finally {
+    if (isRequestCurrent()) {
+      setLoading(false);
+    }
   }
 };
+// const handleAccessChange = ({ status, role }) => {
+//   setAccessData((previous) => {
+//     if (!previous) return previous;
+
+//     return {
+//       ...previous,
+//       role: role ?? previous.role,
+//     };
+//   });
+
+//   if (status === "approved") {
+//     setAccessDenied(false);
+//     setLoading(true);
+
+//     dispatch(fetchCollectionProtected({ id }))
+//       .unwrap()
+//       .then((payload) => {
+//         const col = payload?.collection;
+
+//         if (!col) {
+//           setLoadError(true);
+//           return;
+//         }
+
+//         const sortedPages = [...(col.storyIdList ?? [])]
+//           .filter((item) => item?.story)
+//           .sort(
+//             (a, b) => (a.index ?? 0) - (b.index ?? 0)
+//           )
+//           .map((item) => item.story);
+
+//         dispatch(setPagesInView({ pages: sortedPages }));
+//         setLoadError(false);
+//       })
+//       .catch((error) => {
+//         console.error(
+//           "Unable to load approved collection:",
+//           error
+//         );
+
+//         setAccessDenied(true);
+//         setLoadError(false);
+
+//         showAlert({
+//           message:
+//             "Your access was approved, but the room couldn't be loaded yet.",
+//           type: AlertType.error,
+//         });
+//       })
+//       .finally(() => {
+//         setLoading(false);
+//       });
+//   }
+// };
 
 
   const homeCol = useMemo(() => {
@@ -810,11 +913,14 @@ if (
   // -------------------------------------------------------
   // Unavailable / failed load
   // -------------------------------------------------------
-
-  if (
-    loadError ||
-    !isCurrentCollection
-  ) {
+if (loading && !isCurrentCollection) {
+  return (
+    <IonContent fullscreen>
+      <CollectionLoading />
+    </IonContent>
+  );
+}
+if (loadError || (!loading && !isCurrentCollection)) {
     return (
       <IonContent
         scrollY={true}

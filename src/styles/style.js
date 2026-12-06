@@ -95,6 +95,8 @@ const styles = {
     searchWrap: `
       flex w-[100%] items-center rounded-full
       bg-plumb-canvas
+  
+  
       transition-colors duration-200
       focus-within:ring-2 focus-within:ring-plumb-mint/40
       dark:bg-transparent
@@ -104,8 +106,9 @@ const styles = {
 
     // Use on the actual input element.
     input: `
-      my-auto w-[100%] min-w-0 rounded-full
+      my-auto min-w-0 
       border-0 bg-transparent px-4 py-3
+    
       text-sm text-plumb-ink
       placeholder:text-plumb-subtle
       outline-none focus:outline-none focus:ring-0
@@ -707,190 +710,6 @@ button: {
     "dark:hover:bg-plumb-mint/20",
   ].join(" "),
 },
-
-//   button: {
-
-// base: [
-//   "btn",
-// "inline-flex items-center justify-center",
-// " text-base",
-// "font-medium border-2 font-open-sans",
-// "transition-all duration-200 ease-out",
-// "transform-gpu",
-// "hover:-translate-y-0.5",
-// "active:translate-y-0",
-// "active:scale-[0.96]",
-// "focus-visible:outline-none",
-// "focus-visible:ring-2",
-// "focus-visible:ring-plumb-focus",
-// "focus-visible:ring-offset-2",
-// "focus-visible:ring-offset-plumb-paper",
-// "dark:focus-visible:ring-offset-plumb-dark-canvas",
-// "disabled:pointer-events-none",
-// "disabled:opacity-50",
-// "disabled:transform-none",
-// "motion-reduce:transform-none",
-// "motion-reduce:transition-none",
-// ].join(" "),
-
-// primary: [
-//   "dark:border-plumb-mintLight dark:border dark:border-2   dark:text-plumb-mintLight",
-//     "rounded-full font-semiBold rounded-full  ",
-  
-//   "bg-plumb-mint dark:bg-transparent dark:border-plumb-button-primary-bg ",
-//   "dark:text-plumb-button-primary-bg text-plumb-darkText",
-//   "shadow-sm",
-//   "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
-//   "hover:shadow-md",
-//   "active:shadow-sm",
-// ].join(" "),
-
-// danger:[" border-plumb-button-danger-bg text-plumb-button-bg bg-transparent",
-//   " text-white border  border-1 border",
-//   " dark:bg-transparent",
-  
-//   " font-open-sans rounded-full  ",].join(" "),
-
-  
-// secondary: [
-//      "border border-2 border-plumb-button-secondary-bg rounded-full",
-//     "rounded-full font-semiBold rounded-full  ",
-//   "bg-plumb-button-secondary-bg text-plumb-surface dark:text-plumb-button-secondary-bg text-plumb-surface",
-//   " dark:bg-transparent",
-
-//   "hover:bg-plumb-button-secondary-hover/60 hover:border-3",
-// "hover:shadow-md",
-// "active:shadow-sm",
-//   "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
-// ,
-
-
-
-// ].join(" "),
-
-//   accent: [
-
-//     "border border-1 text-plumb-surface bg-plumb-accent-blue border-plumb-accent-blue ",
-//     " dark:bg-transparent dark:text-plumb-accent-blue",
-//      "text-lg ",
-//         "rounded-full",
-//     "hover:bg-plumb-button-accent-hover",
-//   ].join(" "),
-
-// ghost: [
-// "text-base",
-// "bg-transparent",
-// "text-plumb-muted",
-// "hover:bg-plumb-mint/10",
-// "hover:text-plumb-ink",
-// "dark:text-plumb-darkMuted",
-// "dark:hover:bg-plumb-mint/15",
-// "dark:hover:text-plumb-darkText",
-// "active:bg-plumb-mint/20",
-// "dark:active:bg-plumb-mint/25",
-// ].join(" "),
-
-
-
-//   filter: [
-//     "rounded-full",
-//     "px-4 py-2",
-//     "text-xs uppercase tracking-widest",
-//     "font-medium",
-//     "transition-colors",
-//     "focus-visible:outline-none",
-//     "focus-visible:ring-2",
-//     "focus-visible:ring-plumb-focus",
-//     "focus-visible:ring-offset-2",
-//   ].join(" "),
-
-// filterActive: [
-//   "bg-plumb-mint",
-//   "text-white",
-//   "hover:bg-plumb-mintHover",
-// ].join(" "),
-
-//   filterInactive: [
-//     "border border-plumb-border",
-//     "bg-transparent",
-//     "text-plumb-muted",
-//     "dark:border-plumb-darkBorder",
-//     "dark:text-plumb-darkMuted",
-//     "hover:border-plumb-mint",
-//     "hover:text-plumb-ink",
-//     "dark:hover:text-plumb-darkText",
-//   ].join(" "),
-
-//   small: [
-//     "min-h-9",
-//     "px-3",
-//     "text-xs",
-//   ].join(" "),
-
-//   medium: [
-//     "min-h-11",
-//     "px-5",
-//     "text-sm",
-//   ].join(" "),
-
-//   large: [
-//     "min-h-12",
-//     "px-6",
-//     "text-base",
-//   ].join(" "),
-// utility: [
-//   "inline-flex items-center justify-center",
-//   "min-h-9 px-3",
-//   "rounded-full",
-//   "text-[1.1rem] font-medium",
-//   "text-plumb-muted",
-//   "bg-transparent",
-//   "transition-colors duration-150",
-//   "hover:bg-plumb-mint/10",
-//   "hover:text-plumb-ink",
-//   "active:bg-plumb-mint/20",
-//   "focus-visible:outline-none",
-//   "focus-visible:ring-2",
-//   "focus-visible:ring-plumb-focus",
-//   "focus-visible:ring-offset-2",
-//   "focus-visible:ring-offset-plumb-paper",
-//   "dark:focus-visible:ring-offset-plumb-dark-canvas",
-//   "dark:text-plumb-darkMuted",
-//   "dark:hover:bg-plumb-mint/15",
-//   "dark:hover:text-plumb-darkText",
-//   "dark:active:bg-plumb-mint/25",
-//   "motion-reduce:transition-none",
-// ].join(" "),
-// iconUtility: [
-//   "inline-flex  shrink-0 items-center justify-center",
-//   "rounded-full",
-//   "bg-transparent",
-//   "dark:text-plumb-darkText",
-//   "text-plumb-blueSea border-plumb-blueSea border-1 border ",
- 
-//   "transition-colors duration-150",
-//   "hover:bg-plumb-mint/10",
-//   "hover:text-plumb-mintHover",
-//   "focus-visible:outline-none",
-//   "focus-visible:ring-2",
-//   "focus-visible:ring-plumb-focus",
-//   "focus-visible:ring-offset-2",
-//   "focus-visible:ring-offset-plumb-paper",
-//   "dark:focus-visible:ring-offset-plumb-dark-canvas",
-//   "dark:text-plumb-darkMuted",
-//   "dark:hover:bg-plumb-mint/15",
-//   "dark:hover:text-plumb-mintLight",
-//   "motion-reduce:transition-none",
-// ].join(" "),
-
-// utilityActive: [
-//   "text-plumb-mintHover",
-//   "hover:bg-plumb-mint/10",
-//   "dark:text-plumb-mintLight",
-//   "dark:hover:bg-plumb-mint/20",
-// ].join(" "),
-
-//    },
 
 
 addToCollection: {
@@ -2377,7 +2196,7 @@ tabs: {
 pill: {
   wrapper: `
     flex max-w-full items-center gap-1.5 overflow-x-auto
-   
+    justify-center
     bg-plumb-paper/90 p-1.5
     shadow-sm
     dark:border-plumb-darkBorder dark:bg-plumb-dark-surface
