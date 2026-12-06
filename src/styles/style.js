@@ -2194,23 +2194,30 @@ text: {
 tabs: {
 
 pill: {
-  wrapper: `
-    flex max-w-full items-center gap-1.5 overflow-x-auto
-    justify-center
-    bg-plumb-paper/90 p-1.5
-    shadow-sm
-    dark:border-plumb-darkBorder dark:bg-plumb-dark-surface
-  `,
+wrapper: `
+  flex w-fit max-w-[100%] mx-auto
+  items-center justify-start
+  gap-1.5
+  overflow-x-auto overscroll-x-contain
+  px-2 py-1.5
+  rounded-full
+  bg-plumb-paper/90
+  shadow-sm
+  dark:bg-plumb-dark-surface
 
-  button: `
-    relative inline-flex shrink-0 items-center justify-center
-    whitespace-nowrap rounded-full px-4 py-2
-    text-sm font-medium
-    transition-all duration-200
-    focus-visible:outline-none focus-visible:ring-2
-    focus-visible:ring-plumb-focus
-    motion-reduce:transition-none
-  `,
+  [scrollbar-width:none]
+  [&::-webkit-scrollbar]:hidden
+`,
+
+button: `
+  relative inline-flex shrink-0 items-center justify-center
+  whitespace-nowrap rounded-full px-4 py-2
+  text-sm font-medium
+  transition-all duration-200
+  focus-visible:outline-none focus-visible:ring-2
+  focus-visible:ring-plumb-focus
+  motion-reduce:transition-none
+`,
 
   active: `
     bg-plumb-mint text-white
@@ -2238,7 +2245,12 @@ pill: {
 
 
  
-  container: ["mt-4  flex flex-col items-center ",].join(" "),
+ container: `
+  mt-4
+  flex w-[100%] min-w-0
+  justify-center
+  px-2
+`,
   list: {
     container: [
       "divide-y",

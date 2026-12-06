@@ -279,24 +279,32 @@ const toggleHashtag = (tag) => {
         }
         return;
       }
+const data = await storyRepo.saveEvent({
+  event: {
+    ...event,
+    googleCalendarId: gid,
+  },
+});
+onEventSaved?.();
 
-      const data = await storyRepo.saveEvent({
-        event: {
-          ...event,
-          googleCalendarId: gid,
-        },
-      });
+showAlert({
+  message: "Saved in your Events",
+  type: AlertType.success,
+});
 
-      showAlert({
-        message: "Saved in your Events",
-        type: AlertType.success,
-      });
+if (data?.story?.id) {
+  router.push(Paths.page.createRoute(data.story.id));
+}
+      // showAlert({
+      //   message: "Saved in your Events",
+      //   type: AlertType.success,
+      // });
 
-      if (data?.story?.id) {
-        router.push(
-          Paths.page.createRoute(data.story.id)
-        );
-      }
+      // if (data?.story?.id) {
+      //   router.push(
+      //     Paths.page.createRoute(data.story.id)
+      //   );
+      // }
     } catch (err) {
       if (event.googleLink) {
         window.open(

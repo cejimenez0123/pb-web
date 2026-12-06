@@ -7,42 +7,48 @@ import styles from "../../styles/style";
 
 export default function EventsSection({
   id,
-  profile,
   router,
-  search,
-  setSearch,
   searchInput,
   setSearchInput,
+  setSearch,
   resource,
   debouncedSearch,
 }) {
-  const eventsCollection = profile?.profileToCollections?.find(
-    (item) => item.type === "events"
-  )?.collection;
-
-
-  const collectionId = eventsCollection.id
+  const collectionId = id;
 
   return (
     <section aria-labelledby="events-heading">
       <div className={styles.profile.mine.sectionHeader}>
-        <div>
-          <h2
-            id="events-heading"
-            onClick={() => {
-              if (collectionId) {
-                router.push(
-                  Paths.collection.createRoute(collectionId)
-                );
-              }
-            }}
-            className={[
-              styles.profile.mine.sectionTitle,
-              collectionId ? "cursor-pointer" : "",
-            ].join(" ")}
-          >
-            Events
-          </h2>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2
+              id="events-heading"
+              className={styles.profile.mine.sectionTitle}
+            >
+              Events
+            </h2>
+
+            {collectionId && (
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(
+                    Paths.collection.createRoute(collectionId)
+                  )
+                }
+                aria-label="View Events collection"
+                className="
+                  text-plumb-ink/50
+                  hover:text-plumb-mint
+                  dark:text-plumb-darkText/50
+                  dark:hover:text-plumb-mint
+                  transition-colors
+                "
+              >
+                <span aria-hidden="true">↗</span>
+              </button>
+            )}
+          </div>
 
           <p className={styles.profile.mine.sectionDescription}>
             Where you meet the world
@@ -62,8 +68,7 @@ export default function EventsSection({
               setSearchInput(value);
               setSearch(value);
             }}
-            placeholder="Search"
-            aria-label="Search events"
+            placeholder="Search events"
             className={styles.profile.mine.search}
           />
         </label>
@@ -76,8 +81,8 @@ export default function EventsSection({
             <EmptyState
               text={
                 debouncedSearch
-                  ? "No matching stories."
-                  : "No stories yet."
+                  ? "No matching events."
+                  : "No events yet."
               }
             />
           }
@@ -97,14 +102,23 @@ export default function EventsSection({
 function EventListItem({ item, router }) {
   const collection = item?.collection;
 
-  const stories = collection?.storyIdList ?? [];
-
   if (!collection) return null;
 
+  const stories = Array.isArray(collection.storyIdList)
+    ? collection.storyIdList
+    : [];
+
   return (
-    <article className="w-[100%] border-b border-soft py-6 first:pt-0">
+    <article
+      className="
+        w-[100%]
+        border-b border-plumb-border
+        py-6 first:pt-0
+        dark:border-plumb-darkBorder
+      "
+    >
       {stories.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {stories.map((entry) => {
             const story = entry?.story;
 
@@ -128,11 +142,18 @@ function EventListItem({ item, router }) {
                   w-[100%]
                   items-start
                   justify-between
+                  gap-4
                   border-b
-                  border-soft
+                  border-plumb-border/70
                   py-3
                   text-left
                   last:border-b-0
+                  dark:border-plumb-darkBorder
+                  focus-visible:outline
+                  focus-visible:outline-2
+                  focus-visible:outline-plumb-focus
+                  focus-visible:outline-offset-2
+                  rounded-sm
                 "
               >
                 <div className="min-w-0">
@@ -142,21 +163,25 @@ function EventListItem({ item, router }) {
                       text-base
                       leading-snug
                       text-plumb-ink
-                      dark:text-plumb-darkText/90
                       transition-colors
                       group-hover:text-emerald-800
+                      dark:text-plumb-darkText
+                      dark:group-hover:text-plumb-mint
                     "
                   >
                     {title}
                   </p>
 
-                  {story.description && (
-                    <p className="
-                      mt-1
-                      text-sm
-                      leading-relaxed
-                      text-gray-500
-                    ">
+                  {story.description?.trim() && (
+                    <p
+                      className="
+                        mt-1
+                        text-sm
+                        leading-relaxed
+                        text-plumb-muted
+                        dark:text-plumb-darkMuted
+                      "
+                    >
                       {shortName(story.description, 80)}
                     </p>
                   )}
@@ -168,10 +193,10 @@ function EventListItem({ item, router }) {
                     shrink-0
                     pt-0.5
                     text-base
-                    text-gray-300
+                    text-plumb-subtle
                     transition-all
                     group-hover:translate-x-1
-                    group-hover:text-emerald-700
+                    group-hover:text-plumb-mint
                   "
                 >
                   →
@@ -181,10 +206,19 @@ function EventListItem({ item, router }) {
           })}
         </div>
       ) : (
-        <p className="mt-4 ml-4 text-sm italic text-gray-400 sm:ml-5">
+        <p
+          className="
+            ml-4 mt-4
+            text-sm italic
+            text-plumb-muted
+            dark:text-plumb-darkMuted
+            sm:ml-5
+          "
+        >
           No stories in this event yet.
         </p>
       )}
     </article>
   );
 }
+

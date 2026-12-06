@@ -99,7 +99,7 @@ console.log(profile)
   );
 const archiveCollectionsResource = usePaginatedResource({
   params: { type: "archive" },
-  cacheKey: "profile:collections",
+  cacheKey: "profile:collections:archive",
   fetcher: getMyProfileCollections,
   pageSize: PAGE_SIZE,
   enabled: authResolved && Boolean(profile),
@@ -107,7 +107,7 @@ const archiveCollectionsResource = usePaginatedResource({
 });
 const homeCollectionsResource = usePaginatedResource({
   params: { type: "home" },
-  cacheKey: "profile:collections",
+  cacheKey: "profile:collections:home",
   fetcher: getMyProfileCollections,
   pageSize: 4,
   enabled: authResolved && Boolean(profile),
@@ -116,7 +116,7 @@ const homeCollectionsResource = usePaginatedResource({
 
 const eventCollectionsResource = usePaginatedResource({
   params: { type: "events" },
-cacheKey: "profile:collections",
+  cacheKey: "profile:collections:events",
   fetcher: getMyProfileCollections,
   pageSize: PAGE_SIZE,
   enabled: authResolved && Boolean(profile),
@@ -125,7 +125,7 @@ cacheKey: "profile:collections",
 
 const portfolioCollectionsResource = usePaginatedResource({
   params: { type: "portfolio" },
-  cacheKey: "profile:collections",
+  cacheKey: "profile:collections:portfolio",
   fetcher: getMyProfileCollections,
   pageSize: PAGE_SIZE,
   enabled: authResolved && Boolean(profile),
@@ -145,7 +145,7 @@ const openReferralForm = ()=>{
     });
 }
 const collectionsResource = usePaginatedResource({
-  cacheKey: "profile:collections",
+  cacheKey: "profile:collections:my",
   fetcher: getMyCollections,
   pageSize: PAGE_SIZE,
   enabled: authResolved && Boolean(profile),
@@ -365,20 +365,16 @@ id={tabs.find(t=>t.key==TABS.PORTFOLIO)?.collectionId}
 
                 {tab === TABS.EVENTS && (
                   <EventsSection
-                  id={tabs.find(t=>t.key==TABS.EVENTS)?.collectionId}
-                   profile={profile}
-    router={router}
+  id={tabs.find(t => t.key === TABS.EVENTS)?.collectionId}
+  router={router}
+  search={eventsSearch}
+  setSearch={setEventsSearch}
+  searchInput={eventsSearchInput}
+  setSearchInput={setEventsSearchInput}
+  resource={eventCollectionsResource}
+  debouncedSearch={eventsDebouncedSearch}
+/>
 
-    search={eventsSearch}
-    setSearch={setEventsSearch}
-
-    searchInput={eventsSearchInput}
-
-    setSearchInput={setEventsSearchInput}
-
-    resource={eventCollectionsResource}
-                  
-                  />
                 )}
 
                 {tab === TABS.DETAILS && (
