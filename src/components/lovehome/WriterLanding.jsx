@@ -5,6 +5,7 @@ import styles from "../../styles/style";
 import StoryCard from "./StoryCard";
 import SectionHeader from "../pieces/SectionHeader";
 import { useDialog } from "../../domain/usecases/useDialog";
+import LoadingState from "../LoadingState";
 
 const EMPTY_ARRAY = [];
 
@@ -171,29 +172,73 @@ function ProfileCollectionPill({
         })
       }
       className="
-        inline-flex
-        max-w-full
-        items-center
-        gap-2
-        rounded-full
-        border
-        border-soft/15
-        px-3
-        py-1.5
-        text-left
-        text-xs
-        text-soft/70
-        transition-colors
-        hover:bg-soft/5
-        dark:border-cream/10
-        dark:text-cream/65
-        dark:hover:bg-cream/5
+        inline-flex max-w-full items-center
+        rounded-full bg-plumb-surface/70
+        px-3.5 py-2 text-left text-xs
+        font-medium text-plumb-muted
+        transition-colors duration-200
+        hover:bg-plumb-mint/15 hover:text-plumb-ink
+        focus-visible:outline-none
+        focus-visible:ring-2 focus-visible:ring-plumb-focus
+        dark:bg-plumb-dark-surface
+        dark:text-plumb-darkMuted
+        dark:hover:bg-plumb-mintLight/10
+        dark:hover:text-plumb-darkText
+        motion-reduce:transition-none
       "
     >
-      <span className="truncate">{title}</span>
+      <span className="max-w-full truncate">{title}</span>
     </button>
   );
 }
+
+// function ProfileCollectionPill({
+//   relationship,
+//   collection,
+//   onSelect,
+// }) {
+//   const collectionId = getCollectionId(relationship);
+
+//   if (!collectionId) return null;
+
+//   const title =
+//     relationship?.collection?.title ||
+//     collection?.title ||
+//     formatProfileCollectionType(relationship?.type);
+
+//   return (
+//     <button
+//       type="button"
+//       onClick={() =>
+//         onSelect?.({
+//           id: collectionId,
+//           title,
+//         })
+//       }
+//       className="
+//         inline-flex
+//         max-w-full
+//         items-center
+//         gap-2
+//         rounded-full
+//         border
+//         border-soft/15
+//         px-3
+//         py-1.5
+//         text-left
+//         text-xs
+//         text-soft/70
+//         transition-colors
+//         hover:bg-soft/5
+//         dark:border-cream/10
+//         dark:text-cream/65
+//         dark:hover:bg-cream/5
+//       "
+//     >
+//       <span className="truncate">{title}</span>
+//     </button>
+//   );
+// }
 
 /* -------------------------------------------------------
    Room card
@@ -291,26 +336,7 @@ function RoomCard({ room, onSelect }) {
    Loading state
 ------------------------------------------------------- */
 
-function LoadingState() {
-  return (
-    <div className="mt-8 flex flex-col gap-4">
-      {[1, 2, 3, 4].map((item) => (
-        <div
-          key={item}
-          className="
-            h-24
-            w-[100%]
-            animate-pulse
-            rounded-2xl
-            border
-            border-soft/10
-            bg-soft/5
-          "
-        />
-      ))}
-    </div>
-  );
-}
+
 
 /* -------------------------------------------------------
    Writer landing
@@ -543,7 +569,35 @@ export default function WriteLanding({
 
         {/* New writing */}
 
-        <div className="mt-8 ">
+<div className="mt-9">
+  <button
+    type="button"
+    onClick={onBegin}
+    className="
+      inline-flex min-h-12 items-center justify-center
+      rounded-full border border-plumb-mint
+      bg-plumb-mint px-6 py-3
+      text-sm font-medium text-white
+      shadow-sm
+      transition-all duration-200
+      hover:-translate-y-0.5 hover:shadow-md
+      focus-visible:outline-none
+      focus-visible:ring-2 focus-visible:ring-plumb-focus
+      focus-visible:ring-offset-2
+      dark:border-plumb-mintLight
+      dark:bg-plumb-mintLight
+      dark:text-plumb-dark-paper
+      dark:focus-visible:ring-offset-plumb-dark-surface
+      motion-reduce:transform-none
+      motion-reduce:transition-none
+    "
+  >
+    Begin something new
+    <span aria-hidden="true" className="ml-3">→</span>
+  </button>
+</div>
+
+        {/* <div className="mt-8 ">
           <div
             type="button"
             onClick={onBegin}
@@ -554,12 +608,12 @@ export default function WriteLanding({
           >
             Begin something new
           </div>
-        </div>
+        </div> */}
 
         {/* Workspace */}
 
-        <section className={[styles.pageShell.body,"mt-14 sm:mt-28"].join(" ")}>
-          <div className="flex flex-col gap-5 border-b border-soft/15 pb-7 dark:border-cream/10">
+      <section className={[styles.pageShell.body, "mt-16 sm:mt-24"].join(" ")}>
+     <div className="flex flex-col gap-6 pb-2">
             <SectionHeader
               eyebrow="Your workspace"
               title="Pick up where you left off"
@@ -582,8 +636,7 @@ export default function WriteLanding({
               />
             </label>
           </div>
-
-          <div className="mt-4 flex flex-col gap-4">
+<div className="mt-12 flex flex-col gap-14 sm:gap-16">
 
             {/* Profile collections */}
 
@@ -630,7 +683,7 @@ export default function WriteLanding({
               {storiesLoading && storyList.length === 0 ? (
                 <LoadingState />
               ) : previewStories.length > 0 ? (
-                <div className={[styles.pageShell.body,"flex w-[100%] flex-col gap-4"].join(" ")}>
+                <div className="flex w-[100%] flex-col gap-3">
                   {previewStories.map((story, index) => (
                     <StoryCard
                       key={story.id || `story-${index}`}
@@ -705,7 +758,7 @@ export default function WriteLanding({
               {roomsLoading && roomList.length === 0 ? (
                 <LoadingState />
               ) : previewRooms.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {previewRooms.map((room, index) => (
                     <RoomCard
                       key={room.id || `room-${index}`}
@@ -722,7 +775,7 @@ export default function WriteLanding({
                 </p>
               )}
 
-              {visibleRooms.length > 3 && (
+              {visibleRooms.length > 4 && (
                 <div className="mt-6 flex justify-center">
                   <button
                     type="button"
@@ -766,7 +819,7 @@ export default function WriteLanding({
             !storiesLoading &&
             !roomsLoading &&
             hasSearch && (
-              <div className="mt-8 border-t border-soft/10 pt-6">
+             <div className="mt-10 pt-2">
                 <p className="font-serif text-lg text-soft/65 dark:text-cream/65">
                   Nothing found for “{searchValue}”.
                 </p>

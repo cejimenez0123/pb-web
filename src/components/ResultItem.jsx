@@ -2,7 +2,6 @@ import { useIonRouter } from "@ionic/react";
 import styles from "../styles/style";
 import truncate from "html-truncate";
 import Paths from "../core/paths";
-import Enviroment from "../core/Enviroment";
 
   
 const TYPE_LABELS = {

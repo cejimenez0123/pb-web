@@ -51,7 +51,6 @@ import styles from "../../styles/style.js";
 import SectionHeader from "../../components/pieces/SectionHeader.jsx";
 import grabId from "../../core/grabId.jsx";
 import { Capacitor } from "@capacitor/core";
-import { isNative } from "lodash";
 import { useMediaQuery } from "react-responsive";
 
 const TAG_ICON = (

@@ -84,71 +84,124 @@ const shared = {
 
 const styles = {
     input:{
-     search:{
+   search: {
+    searchLabel: `
+      my-auto block pr-2 pl-4
+      text-xs font-medium text-plumb-muted
+      dark:text-plumb-darkMuted
+    `,
 
-  searchLabel: `
-pr-2
-  pl-4
-    my-auto block
-    bg-plumb-canvas
-    dark:bg-transparent
-    text-xs font-medium
-    text-plumb-muted
-    dark:text-plumb-darkMuted
-  `,
-      searchWrap: [`
-    w-[100%] flex flex-row rounded-full `,
-    `border border-1
-    border-plumb-mintLight`,
-  `  dark:bg-transparent   bg-plumb-canvas
-`,`
-   shadow-sm text-sm text-plumb-ink dark:text-plumb-darkSurface
-    placeholder:text-plumb-subtle`,`
-    outline-none
- `,`
-    transition-colors
-    focus:border-plumb-mint
+    // Use this only when the input is inside a separate search wrapper.
+    searchWrap: `
+      flex w-[100%] items-center rounded-full
+      bg-plumb-canvas
+      transition-colors duration-200
+      focus-within:ring-2 focus-within:ring-plumb-mint/40
+      dark:bg-transparent
+      dark:focus-within:ring-plumb-mintLight/40
+      motion-reduce:transition-none
+    `,
 
-    dark:border-plumb-darkBorder
-    dark:text-plumb-darkText
-    dark:placeholder:text-plumb-darkSubtle
-    dark:focus:border-plumb-mintLight
-  
-  
-  `].join(" "),
-  
-      input: `
-   rounded-full
-my-auto
-bg-plumb-canvas
-dark:bg-transparent
- 
-  py-2 px-2 
+    // Use on the actual input element.
+    input: `
+      my-auto w-[100%] min-w-0 rounded-full
+      border-0 bg-transparent px-4 py-3
+      text-sm text-plumb-ink
+      placeholder:text-plumb-subtle
+      outline-none focus:outline-none focus:ring-0
+      dark:text-plumb-darkText
+      dark:placeholder:text-plumb-darkSubtle
+    `,
+  },
+     base: `
+    w-[100%] rounded-xl
+    bg-plumb-canvas px-4 py-3
     text-sm text-plumb-ink
     placeholder:text-plumb-subtle
     outline-none
-    transition-colors
-    focus:border-plumb-mint
- 
-   
+    transition-colors duration-200
+    focus:ring-2 focus:ring-plumb-mint/40
+    dark:bg-transparent
     dark:text-plumb-darkText
     dark:placeholder:text-plumb-darkSubtle
-    dark:focus:border-plumb-mintLight
+    dark:focus:ring-plumb-mintLight/40
+    motion-reduce:transition-none
+  `,
+   text: `
+    w-[100%] rounded-full
+    bg-plumb-canvas px-4 py-3
+    text-sm text-plumb-ink
+    placeholder:text-plumb-muted
+    outline-none
+    transition-colors duration-200
+    focus:ring-2 focus:ring-plumb-mint/40
+    dark:bg-transparent
+    dark:text-plumb-darkText
+    dark:placeholder:text-plumb-darkMuted
+    dark:focus:ring-plumb-mintLight/40
+    motion-reduce:transition-none
+  `,
 
-
-  `,},
-               base: [
-    "px-6 py-3 bg-plumb-canvas shadow-sm dark:bg-transparent",
-    " text-plumb-ink dark:text-plumb-darkText ",
-    "placeholder:text-plumb-muted",
-    "focus:outline-none focus:ring-0",
-    "dark:placeholder:text-plumb-darkMuted",
-  ].join(" "),
-  text:" w-[100%] rounded-full",
-  textarea:"rounded-2xl border border-1 border-plumb-mint w-[100%]",
+   textarea: `
+    w-[100%] rounded-2xl
+    bg-plumb-canvas px-4 py-3
+    text-sm leading-relaxed text-plumb-ink
+    placeholder:text-plumb-subtle
+    outline-none
+    transition-colors duration-200
+    focus:ring-2 focus:ring-plumb-mint/40
+    dark:bg-transparent
+    dark:text-plumb-darkText
+    dark:placeholder:text-plumb-darkSubtle
+    dark:focus:ring-plumb-mintLight/40
+    motion-reduce:transition-none
+  `,
   primary:["border-1  border border-plumb-mint"].join(" ")
    
     },
+
+work: {
+  section: `
+    mt-14
+  `,
+
+  list: `
+    mt-5 space-y-0
+  `,
+
+  row: `
+    group flex min-h-[68px] w-[100%] min-w-0
+    items-center justify-between gap-5
+    border-b border-plumb-border/60 py-4 text-left
+    transition-colors duration-200
+    hover:bg-plumb-surface/60
+    focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:ring-inset
+    focus-visible:ring-plumb-focus
+    last:border-b-0
+    dark:border-plumb-darkBorder/60
+    dark:hover:bg-plumb-dark-surface/60
+    motion-reduce:transition-none
+  `,
+
+  title: `
+    truncate font-serif text-base font-medium
+    text-plumb-ink dark:text-plumb-darkText
+  `,
+
+  metadata: `
+    mt-1 text-xs uppercase tracking-[0.07em]
+    text-plumb-muted dark:text-plumb-darkMuted
+  `,
+
+  arrow: `
+    shrink-0 text-xl text-plumb-muted/70
+    transition-transform duration-200
+    group-hover:translate-x-1
+    dark:text-plumb-darkMuted
+    motion-reduce:transform-none
+  `,
+},
 
     pageShell: {
        sectionLabel: [
@@ -185,16 +238,7 @@ body:"max-w-3xl mx-auto px-2  w-[100%]",
  
   `,
 
-// base: [
-//   "relative font-open-sans",
-//   "flex flex-col",
-//   "w-[100%] min-w-0",
-//   "min-h-0",
-//   "overflow-hidden",
-//   "box-border",
-//   "bg-plumb-surface text-plumb-ink",
-//   "dark:bg-plumb-dark-canvas dark:text-plumb-darkText",
-// ].join(" "),
+
 
 base: [
   "relative  font-open-sans" ,
@@ -233,6 +277,38 @@ base: [
   reading: [
     "mx-auto w-[100%] max-w-3xl",
   ].join(" "),
+},
+
+layout: {
+  // Page sections should breathe without feeling disconnected.
+  section: `
+    mt-12 first:mt-0
+  `,
+
+  // Use when two content groups need separation without a wrapper border.
+  group: `
+    space-y-4
+  `,
+
+  // Individual items can have a quiet surface when needed.
+  item: `
+    rounded-xl bg-plumb-paper
+    transition-colors duration-200
+    dark:bg-plumb-dark-surface
+    motion-reduce:transition-none
+  `,
+
+  // For subtle separation between actual list items.
+  itemDivider: `
+    border-b border-plumb-border/70 last:border-b-0
+    dark:border-plumb-darkBorder/70
+  `,
+
+  // Text should have room to breathe.
+  prose: `
+    text-sm leading-7 text-plumb-muted
+    dark:text-plumb-darkMuted
+  `,
 },
 
 hash: {
@@ -457,189 +533,364 @@ border-1 border-plumb-darkSurface/10
   ].join(" "),
 },
 
-  button: {
-
-base: [
-  "btn",
-"inline-flex items-center justify-center",
-" text-base",
-"font-medium border-2 font-open-sans",
-"transition-all duration-200 ease-out",
-"transform-gpu",
-"hover:-translate-y-0.5",
-"active:translate-y-0",
-"active:scale-[0.96]",
-"focus-visible:outline-none",
-"focus-visible:ring-2",
-"focus-visible:ring-plumb-focus",
-"focus-visible:ring-offset-2",
-"focus-visible:ring-offset-plumb-paper",
-"dark:focus-visible:ring-offset-plumb-dark-canvas",
-"disabled:pointer-events-none",
-"disabled:opacity-50",
-"disabled:transform-none",
-"motion-reduce:transform-none",
-"motion-reduce:transition-none",
-].join(" "),
-
-primary: [
-  "dark:border-plumb-mintLight dark:border dark:border-2   dark:text-plumb-mintLight",
-    "rounded-full font-semiBold rounded-full  ",
-  
-  "bg-plumb-mint dark:bg-transparent dark:border-plumb-button-primary-bg ",
-  "dark:text-plumb-button-primary-bg text-plumb-darkText",
-  "shadow-sm",
-  "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
-  "hover:shadow-md",
-  "active:shadow-sm",
-].join(" "),
-
-danger:[" border-plumb-button-danger-bg text-plumb-button-bg bg-transparent",
-  " text-white border  border-1 border",
-  " dark:bg-transparent",
-  
-  " font-open-sans rounded-full  ",].join(" "),
-
-  
-secondary: [
-     "border border-2 border-plumb-button-secondary-bg rounded-full",
-    "rounded-full font-semiBold rounded-full  ",
-  "bg-plumb-button-secondary-bg text-plumb-surface dark:text-plumb-button-secondary-bg text-plumb-surface",
-  " dark:bg-transparent",
-
-  "hover:bg-plumb-button-secondary-hover/60 hover:border-3",
-"hover:shadow-md",
-"active:shadow-sm",
-  "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
-,
-
-
-
-].join(" "),
-
-  accent: [
-
-    "border border-1 text-plumb-surface bg-plumb-accent-blue border-plumb-accent-blue ",
-    " dark:bg-transparent dark:text-plumb-accent-blue",
-     "text-lg ",
-        "rounded-full",
-    "hover:bg-plumb-button-accent-hover",
+button: {
+  base: [
+    "btn",
+    "inline-flex items-center justify-center",
+    "font-open-sans font-medium text-base",
+    "border-2",
+    "transition-all duration-200 ease-out",
+    "transform-gpu",
+    "hover:-translate-y-0.5",
+    "active:translate-y-0 active:scale-[0.96]",
+    "focus-visible:outline-none",
+    "focus-visible:ring-2 focus-visible:ring-plumb-focus",
+    "focus-visible:ring-offset-2",
+    "focus-visible:ring-offset-plumb-paper",
+    "dark:focus-visible:ring-offset-plumb-dark-canvas",
+    "disabled:pointer-events-none disabled:opacity-50",
+    "disabled:transform-none",
+    "motion-reduce:transform-none motion-reduce:transition-none",
   ].join(" "),
 
-ghost: [
-"text-base",
-"bg-transparent",
-"text-plumb-muted",
-"hover:bg-plumb-mint/10",
-"hover:text-plumb-ink",
-"dark:text-plumb-darkMuted",
-"dark:hover:bg-plumb-mint/15",
-"dark:hover:text-plumb-darkText",
-"active:bg-plumb-mint/20",
-"dark:active:bg-plumb-mint/25",
-].join(" "),
+  // Main action: filled in light mode, outlined in dark mode.
+  primary: [
+    "rounded-full",
+    "border-plumb-mint",
+    "bg-plumb-mint text-white",
+    "shadow-sm",
+    "dark:border-plumb-mintLight",
+    "dark:bg-transparent dark:text-plumb-mintLight",
+    "hover:bg-plumb-mintHover hover:border-plumb-mintHover",
+    "hover:shadow-md",
+    "dark:hover:bg-plumb-mint/15",
+    "dark:hover:border-plumb-mintLight",
+    "active:shadow-sm",
+  ].join(" "),
 
+  // Secondary action: blue in light mode, outlined in dark mode.
+  secondary: [
+    "rounded-full",
+    "border-plumb-button-secondary-bg",
+    "bg-plumb-button-secondary-bg",
+    "text-white",
+    "dark:border-plumb-softBlue",
+    "dark:bg-transparent dark:text-plumb-softBlue",
+    "hover:bg-plumb-button-secondary-hover",
+    "hover:border-plumb-button-secondary-hover",
+    "dark:hover:bg-plumb-softBlue/10",
+    "dark:hover:border-plumb-softBlue",
+    "hover:shadow-md",
+    "active:shadow-sm",
+  ].join(" "),
 
+  // Destructive actions stay recognizable in both themes.
+  danger: [
+    // text: "#ffffff",
+    "rounded-full",
+    "border-plumb-button-danger-bg",
+    "bg-transparent",
+    "text-plumb-button-danger-text",
+    "dark:border-plumb-coralLight",
+    "dark:text-plumb-coralLight",
+    "hover:bg-plumb-button-danger-bg",
+    "hover:text-white",
+    "dark:hover:bg-plumb-coral/15",
+    "dark:hover:text-plumb-coralLight",
+  ].join(" "),
 
+  // Strong accent: intentionally filled in both themes.
+  accent: [
+    "rounded-full",
+    "border-plumb-button-accent-bg",
+    "bg-plumb-button-accent-bg",
+    "text-plumb-button-accent-text",
+    "dark:border-plumb-button-accent-bg",
+    "dark:bg-plumb-button-accent-bg",
+    "dark:text-plumb-button-accent-text",
+    "hover:bg-plumb-button-accent-hover",
+    "hover:border-plumb-button-accent-hover",
+  ].join(" "),
+
+  // Textual action with no permanent border.
+  ghost: [
+    "border-transparent",
+    "bg-transparent",
+    "text-plumb-muted",
+    "hover:bg-plumb-mint/10 hover:text-plumb-ink",
+    "dark:text-plumb-darkMuted",
+    "dark:hover:bg-plumb-mint/15",
+    "dark:hover:text-plumb-darkText",
+    "active:bg-plumb-mint/20",
+    "dark:active:bg-plumb-mint/25",
+  ].join(" "),
+
+  // Filter base and states.
   filter: [
     "rounded-full",
     "px-4 py-2",
-    "text-xs uppercase tracking-widest",
-    "font-medium",
+    "text-xs font-medium uppercase tracking-widest",
     "transition-colors",
     "focus-visible:outline-none",
-    "focus-visible:ring-2",
-    "focus-visible:ring-plumb-focus",
+    "focus-visible:ring-2 focus-visible:ring-plumb-focus",
     "focus-visible:ring-offset-2",
+    "dark:focus-visible:ring-offset-plumb-dark-canvas",
   ].join(" "),
 
-filterActive: [
-  "bg-plumb-mint",
-  "text-white",
-  "hover:bg-plumb-mintHover",
-].join(" "),
+  filterActive: [
+    "border border-plumb-mint",
+    "bg-plumb-mint text-white",
+    "hover:bg-plumb-mintHover",
+  ].join(" "),
 
   filterInactive: [
     "border border-plumb-border",
-    "bg-transparent",
-    "text-plumb-muted",
-    "dark:border-plumb-darkBorder",
+    "bg-transparent text-plumb-muted",
+    "hover:border-plumb-mint hover:text-plumb-ink",
+    "dark:border-plumb-darkBorderStrong",
     "dark:text-plumb-darkMuted",
-    "hover:border-plumb-mint",
-    "hover:text-plumb-ink",
+    "dark:hover:border-plumb-mintLight",
     "dark:hover:text-plumb-darkText",
   ].join(" "),
 
-  small: [
-    "min-h-9",
-    "px-3",
-    "text-xs",
+  // Size modifiers.
+  small: "min-h-9 px-3 text-xs",
+  medium: "min-h-11 px-5 text-sm",
+  large: "min-h-12 px-6 text-base",
+
+  // Lightweight inline controls.
+  utility: [
+    "inline-flex items-center justify-center",
+    "min-h-9 px-3 rounded-full",
+    "border border-transparent",
+    "bg-transparent",
+    "text-[1.1rem] font-medium",
+    "text-plumb-muted",
+    "transition-colors duration-150",
+    "hover:bg-plumb-mint/10 hover:text-plumb-ink",
+    "active:bg-plumb-mint/20",
+    "focus-visible:outline-none",
+    "focus-visible:ring-2 focus-visible:ring-plumb-focus",
+    "focus-visible:ring-offset-2",
+    "focus-visible:ring-offset-plumb-paper",
+    "dark:focus-visible:ring-offset-plumb-dark-canvas",
+    "dark:text-plumb-darkMuted",
+    "dark:hover:bg-plumb-mint/15",
+    "dark:hover:text-plumb-darkText",
+    "dark:active:bg-plumb-mint/25",
+    "motion-reduce:transition-none",
   ].join(" "),
 
-  medium: [
-    "min-h-11",
-    "px-5",
-    "text-sm",
+  // Icon-only utility controls: intentionally borderless.
+  iconUtility: [
+    "inline-flex shrink-0 items-center justify-center",
+    "rounded-full border border-transparent",
+    "bg-transparent",
+    "text-plumb-muted",
+    "transition-colors duration-150",
+    "hover:bg-plumb-mint/10 hover:text-plumb-mintHover",
+    "focus-visible:outline-none",
+    "focus-visible:ring-2 focus-visible:ring-plumb-focus",
+    "focus-visible:ring-offset-2",
+    "focus-visible:ring-offset-plumb-paper",
+    "dark:focus-visible:ring-offset-plumb-dark-canvas",
+    "dark:text-plumb-darkMuted",
+    "dark:hover:bg-plumb-mint/15",
+    "dark:hover:text-plumb-mintLight",
+    "motion-reduce:transition-none",
   ].join(" "),
 
-  large: [
-    "min-h-12",
-    "px-6",
-    "text-base",
+  utilityActive: [
+    "text-plumb-mintHover",
+    "hover:bg-plumb-mint/10",
+    "dark:text-plumb-mintLight",
+    "dark:hover:bg-plumb-mint/20",
   ].join(" "),
-utility: [
-  "inline-flex items-center justify-center",
-  "min-h-9 px-3",
-  "rounded-full",
-  "text-[1.1rem] font-medium",
-  "text-plumb-muted",
-  "bg-transparent",
-  "transition-colors duration-150",
-  "hover:bg-plumb-mint/10",
-  "hover:text-plumb-ink",
-  "active:bg-plumb-mint/20",
-  "focus-visible:outline-none",
-  "focus-visible:ring-2",
-  "focus-visible:ring-plumb-focus",
-  "focus-visible:ring-offset-2",
-  "focus-visible:ring-offset-plumb-paper",
-  "dark:focus-visible:ring-offset-plumb-dark-canvas",
-  "dark:text-plumb-darkMuted",
-  "dark:hover:bg-plumb-mint/15",
-  "dark:hover:text-plumb-darkText",
-  "dark:active:bg-plumb-mint/25",
-  "motion-reduce:transition-none",
-].join(" "),
-iconUtility: [
-  "inline-flex  shrink-0 items-center justify-center",
-  "rounded-full",
-  "bg-transparent",
-  "dark:text-plumb-darkText",
-  "text-plumb-blueSea border-plumb-blueSea border-1 border ",
+},
+
+//   button: {
+
+// base: [
+//   "btn",
+// "inline-flex items-center justify-center",
+// " text-base",
+// "font-medium border-2 font-open-sans",
+// "transition-all duration-200 ease-out",
+// "transform-gpu",
+// "hover:-translate-y-0.5",
+// "active:translate-y-0",
+// "active:scale-[0.96]",
+// "focus-visible:outline-none",
+// "focus-visible:ring-2",
+// "focus-visible:ring-plumb-focus",
+// "focus-visible:ring-offset-2",
+// "focus-visible:ring-offset-plumb-paper",
+// "dark:focus-visible:ring-offset-plumb-dark-canvas",
+// "disabled:pointer-events-none",
+// "disabled:opacity-50",
+// "disabled:transform-none",
+// "motion-reduce:transform-none",
+// "motion-reduce:transition-none",
+// ].join(" "),
+
+// primary: [
+//   "dark:border-plumb-mintLight dark:border dark:border-2   dark:text-plumb-mintLight",
+//     "rounded-full font-semiBold rounded-full  ",
+  
+//   "bg-plumb-mint dark:bg-transparent dark:border-plumb-button-primary-bg ",
+//   "dark:text-plumb-button-primary-bg text-plumb-darkText",
+//   "shadow-sm",
+//   "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
+//   "hover:shadow-md",
+//   "active:shadow-sm",
+// ].join(" "),
+
+// danger:[" border-plumb-button-danger-bg text-plumb-button-bg bg-transparent",
+//   " text-white border  border-1 border",
+//   " dark:bg-transparent",
+  
+//   " font-open-sans rounded-full  ",].join(" "),
+
+  
+// secondary: [
+//      "border border-2 border-plumb-button-secondary-bg rounded-full",
+//     "rounded-full font-semiBold rounded-full  ",
+//   "bg-plumb-button-secondary-bg text-plumb-surface dark:text-plumb-button-secondary-bg text-plumb-surface",
+//   " dark:bg-transparent",
+
+//   "hover:bg-plumb-button-secondary-hover/60 hover:border-3",
+// "hover:shadow-md",
+// "active:shadow-sm",
+//   "hover:bg-plumb-mint/60 hover:border-plumb-mintLight hover:border-3",
+// ,
+
+
+
+// ].join(" "),
+
+//   accent: [
+
+//     "border border-1 text-plumb-surface bg-plumb-accent-blue border-plumb-accent-blue ",
+//     " dark:bg-transparent dark:text-plumb-accent-blue",
+//      "text-lg ",
+//         "rounded-full",
+//     "hover:bg-plumb-button-accent-hover",
+//   ].join(" "),
+
+// ghost: [
+// "text-base",
+// "bg-transparent",
+// "text-plumb-muted",
+// "hover:bg-plumb-mint/10",
+// "hover:text-plumb-ink",
+// "dark:text-plumb-darkMuted",
+// "dark:hover:bg-plumb-mint/15",
+// "dark:hover:text-plumb-darkText",
+// "active:bg-plumb-mint/20",
+// "dark:active:bg-plumb-mint/25",
+// ].join(" "),
+
+
+
+//   filter: [
+//     "rounded-full",
+//     "px-4 py-2",
+//     "text-xs uppercase tracking-widest",
+//     "font-medium",
+//     "transition-colors",
+//     "focus-visible:outline-none",
+//     "focus-visible:ring-2",
+//     "focus-visible:ring-plumb-focus",
+//     "focus-visible:ring-offset-2",
+//   ].join(" "),
+
+// filterActive: [
+//   "bg-plumb-mint",
+//   "text-white",
+//   "hover:bg-plumb-mintHover",
+// ].join(" "),
+
+//   filterInactive: [
+//     "border border-plumb-border",
+//     "bg-transparent",
+//     "text-plumb-muted",
+//     "dark:border-plumb-darkBorder",
+//     "dark:text-plumb-darkMuted",
+//     "hover:border-plumb-mint",
+//     "hover:text-plumb-ink",
+//     "dark:hover:text-plumb-darkText",
+//   ].join(" "),
+
+//   small: [
+//     "min-h-9",
+//     "px-3",
+//     "text-xs",
+//   ].join(" "),
+
+//   medium: [
+//     "min-h-11",
+//     "px-5",
+//     "text-sm",
+//   ].join(" "),
+
+//   large: [
+//     "min-h-12",
+//     "px-6",
+//     "text-base",
+//   ].join(" "),
+// utility: [
+//   "inline-flex items-center justify-center",
+//   "min-h-9 px-3",
+//   "rounded-full",
+//   "text-[1.1rem] font-medium",
+//   "text-plumb-muted",
+//   "bg-transparent",
+//   "transition-colors duration-150",
+//   "hover:bg-plumb-mint/10",
+//   "hover:text-plumb-ink",
+//   "active:bg-plumb-mint/20",
+//   "focus-visible:outline-none",
+//   "focus-visible:ring-2",
+//   "focus-visible:ring-plumb-focus",
+//   "focus-visible:ring-offset-2",
+//   "focus-visible:ring-offset-plumb-paper",
+//   "dark:focus-visible:ring-offset-plumb-dark-canvas",
+//   "dark:text-plumb-darkMuted",
+//   "dark:hover:bg-plumb-mint/15",
+//   "dark:hover:text-plumb-darkText",
+//   "dark:active:bg-plumb-mint/25",
+//   "motion-reduce:transition-none",
+// ].join(" "),
+// iconUtility: [
+//   "inline-flex  shrink-0 items-center justify-center",
+//   "rounded-full",
+//   "bg-transparent",
+//   "dark:text-plumb-darkText",
+//   "text-plumb-blueSea border-plumb-blueSea border-1 border ",
  
-  "transition-colors duration-150",
-  "hover:bg-plumb-mint/10",
-  "hover:text-plumb-mintHover",
-  "focus-visible:outline-none",
-  "focus-visible:ring-2",
-  "focus-visible:ring-plumb-focus",
-  "focus-visible:ring-offset-2",
-  "focus-visible:ring-offset-plumb-paper",
-  "dark:focus-visible:ring-offset-plumb-dark-canvas",
-  "dark:text-plumb-darkMuted",
-  "dark:hover:bg-plumb-mint/15",
-  "dark:hover:text-plumb-mintLight",
-  "motion-reduce:transition-none",
-].join(" "),
+//   "transition-colors duration-150",
+//   "hover:bg-plumb-mint/10",
+//   "hover:text-plumb-mintHover",
+//   "focus-visible:outline-none",
+//   "focus-visible:ring-2",
+//   "focus-visible:ring-plumb-focus",
+//   "focus-visible:ring-offset-2",
+//   "focus-visible:ring-offset-plumb-paper",
+//   "dark:focus-visible:ring-offset-plumb-dark-canvas",
+//   "dark:text-plumb-darkMuted",
+//   "dark:hover:bg-plumb-mint/15",
+//   "dark:hover:text-plumb-mintLight",
+//   "motion-reduce:transition-none",
+// ].join(" "),
 
-utilityActive: [
-  "text-plumb-mintHover",
-  "hover:bg-plumb-mint/10",
-  "dark:text-plumb-mintLight",
-  "dark:hover:bg-plumb-mint/20",
-].join(" "),
+// utilityActive: [
+//   "text-plumb-mintHover",
+//   "hover:bg-plumb-mint/10",
+//   "dark:text-plumb-mintLight",
+//   "dark:hover:bg-plumb-mint/20",
+// ].join(" "),
 
-   },
+//    },
 
 
 addToCollection: {
@@ -2124,26 +2375,46 @@ text: {
 tabs: {
 
 pill: {
-  container: "my-4 px-4 max-w-3xl mx-auto flex flex-row justify-center overflow-x-scroll",
-  wrapper: [
-  "flex w-max  gap-1 items-center justify-start",
-  "overflow-x-scroll overflow-x-contain",
-
-  "[scrollbar-width:none]",
-  "[&::-webkit-scrollbar]:hidden",
-].join(" "),
+  wrapper: `
+    flex max-w-full items-center gap-1.5 overflow-x-auto
+   
+    bg-plumb-paper/90 p-1.5
+    shadow-sm
+    dark:border-plumb-darkBorder dark:bg-plumb-dark-surface
+  `,
 
   button: `
-    shrink-0 whitespace-nowrap rounded-full px-6 py-2
-    transition-colors duration-200 sm:text-sm
+    relative inline-flex shrink-0 items-center justify-center
+    whitespace-nowrap rounded-full px-4 py-2
+    text-sm font-medium
+    transition-all duration-200
     focus-visible:outline-none focus-visible:ring-2
-    focus-visible:ring-plumb-focus focus-visible:ring-offset-2
-    focus-visible:ring-offset-plumb-canvas
-    dark:focus-visible:ring-plumb-mintLight
-    dark:focus-visible:ring-offset-plumb-dark-canvas
+    focus-visible:ring-plumb-focus
+    motion-reduce:transition-none
   `,
-  active: `bg-plumb-mint text-plumb-darkText shadow-sm dark:bg-plumb-mintLight dark:text-plumb-ink`,
-  inactive: `text-plumb-muted bg-plumb-canvas hover:text-plumb-ink dark:text-plumb-darkMuted dark:hover:text-plumb-darkText`,
+
+  active: `
+    bg-plumb-mint text-white
+    shadow-[0_2px_5px_rgba(40,70,50,0.16)]
+    -rotate-[0.4deg]
+    dark:bg-plumb-mintLight dark:text-plumb-dark-paper
+  `,
+
+  inactive: `
+    bg-transparent text-plumb-muted
+    hover:bg-plumb-surface hover:text-plumb-ink
+    dark:text-plumb-darkMuted
+    dark:hover:bg-plumb-dark-canvas
+    dark:hover:text-plumb-darkText
+  `,
+
+  indicator: `
+    pointer-events-none absolute bottom-1 left-1/2
+    h-0.5 w-4 -translate-x-1/2
+    rounded-full bg-current
+    transition-opacity duration-200
+    motion-reduce:transition-none
+  `,
 },
 
 

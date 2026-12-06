@@ -48,7 +48,7 @@ function ArchiveSection({
             }}
             placeholder="Search"
             aria-label="Search archived stories"
-            className={styles.profile.mine.search}
+         className={styles.input.search.input}
           />
         </label>
       </div>

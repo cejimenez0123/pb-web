@@ -60,7 +60,7 @@ const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" },
   { value: "fragment", label: "Fragment" },
   { value: "workshop", label: "Workshop" },
-  { value: "finished", label: "Published" },
+  { value: "finished", label: "Finished" },
 ];
 
 

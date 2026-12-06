@@ -29,6 +29,7 @@ import styles from "../../styles/style";
 import usePaginatedResource from "../../core/usePaginatedResource";
 import EmptyState from "../../components/general/EmptyState";
 import grabId from "../../core/grabId";
+import LoadingState from "../../components/LoadingState";
 
 // ── Helpers ──────────────────────────────────────────
 
@@ -131,38 +132,9 @@ function CollectionHeader() {
 
 // ── Loading State ────────────────────────────────────
 
-function LoadingState() {
-  return (
-    <main className={styles.addToCollection.content}>
-      <div className={`${styles.addToCollection.wrap} py-12`}>
-        <div
-          role="status"
-          aria-label="Loading item"
-          aria-live="polite"
-          className={styles.addToCollection.loading}
-        >
-          <div className={`${styles.addToCollection.skeleton} h-8 w-2/3`} />
-          <div className={`${styles.addToCollection.skeleton} h-32`} />
-          <div className={`${styles.addToCollection.skeleton} h-20`} />
-          <div className={`${styles.addToCollection.skeleton} h-20`} />
-        </div>
-      </div>
-    </main>
-  );
-}
 
-// ── Empty Collections ─────────────────────────────────
 
-function EmptyCollections() {
-  return (
-    <div
-      role="status"
-      className={styles.addToCollection.empty}
-    >
-      You don't have any Rooms to add this to yet.
-    </div>
-  );
-}
+
 
 // ── Not Found ─────────────────────────────────────────
 
