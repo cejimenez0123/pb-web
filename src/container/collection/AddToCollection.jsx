@@ -166,15 +166,15 @@ const id = grabId(location.pathname)
   );
   const [tab,setTab]=useState(TABS.STORY)
 
-  useEffect(() => {
-    if (!id) return;
+ useEffect(() => {
+  if (!id) return;
 
-    dispatch(
-      fetchCollectionProtected({
-        id,
-      })
-    );
-  }, [dispatch, id]);
+  dispatch(
+    fetchCollectionProtected({
+      id,
+    })
+  );
+}, [dispatch, id]);
 
   /*
    * IMPORTANT:

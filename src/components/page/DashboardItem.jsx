@@ -788,19 +788,21 @@ if (page.isPrivate && !canSee && accessStatus !== "approved") {
           <>
             <div className={theme.excerpt}>
               <div className="mt-4 mx-2">
-                {page.type === PageType.text ? (
+                {/* {page.type === PageType.text ? (
                   <StoryPreview
                     page={page}
                     shortenTo={previewLength}
                   />
-                ) : (
-                  <PageDataElement
-                  truncateNumber={40}
-                  compact={null}
-                   isGrid={false}
-                   page={page}/>
+                ) : ( */}
+                <PageDataElement
+  page={page}
+  // truncateNumber={settings.previewMaxLength}
+  className="story-share-preview"
+  // previewCss={previewCss}
+  // style={previewStyle}
+/>
                   
-                )}
+                {/* )} */}
               </div>
             </div>
 

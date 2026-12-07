@@ -913,53 +913,58 @@ if (
   // -------------------------------------------------------
   // Unavailable / failed load
   // -------------------------------------------------------
-if (loading && !isCurrentCollection) {
+if (loading) {
   return (
     <IonContent fullscreen>
       <CollectionLoading />
     </IonContent>
   );
 }
-if (loadError || (!loading && !isCurrentCollection)) {
-    return (
-      <IonContent
-        scrollY={true}
-        className="page-content"
-        fullscreen
-      >
-        <ErrorBoundary>
-        <main className={styles.pageShell.base+" "+styles.pageShell.padded+" "+styles.pageShell.scroll}>
-            <div className={``}>
-              <div className="mx-auto max-w-xl text-center">
-                <p className="mb-4 text-xs uppercase tracking-[0.18em] text-text-secondary">
-                  Room
-                </p>
+if (loadError || !isCurrentCollection) {
+  return (
+    <IonContent
+      scrollY={true}
+      className="page-content"
+      fullscreen
+    >
+      <ErrorBoundary>
+        <main
+          className={
+            styles.pageShell.base +
+            " " +
+            styles.pageShell.padded +
+            " " +
+            styles.pageShell.scroll
+          }
+        >
+          <div className="mx-auto max-w-xl text-center">
+            <p className="mb-4 text-xs uppercase tracking-[0.18em] text-text-secondary">
+              Room
+            </p>
 
-                <h1 className="mb-4 font-serif text-3xl sm:text-4xl text-text-primary dark:text-cream">
-                  This room isn't available.
-                </h1>
+            <h1 className="mb-4 font-serif text-3xl sm:text-4xl text-text-primary dark:text-cream">
+              This room isn't available.
+            </h1>
 
-                <p className="mb-8 text-text-secondary dark:text-gray-300">
-                  We couldn't load this room. You can
-                  return to Rooms and try again.
-                </p>
+            <p className="mb-8 text-text-secondary dark:text-gray-300">
+              We couldn't load this room. You can return to Rooms and try again.
+            </p>
 
-     {(!isNative && !isDesktop) && <div
-                  type="button"
-                  onClick={() =>
-                    router.goBack()
-                  }
-                  className={PRIMARY_BUTTON}
-                >
-                  Back to Room
-                </div>}
-              </div>
-            </div>
-          </main>
-        </ErrorBoundary>
-      </IonContent>
-    );
-  }
+            {!isNative && !isDesktop && (
+              <button
+                type="button"
+                onClick={() => router.goBack()}
+                className={PRIMARY_BUTTON}
+              >
+                Back to Rooms
+              </button>
+            )}
+          </div>
+        </main>
+      </ErrorBoundary>
+    </IonContent>
+  );
+}
 
   // -------------------------------------------------------
   // Main
