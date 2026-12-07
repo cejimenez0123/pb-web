@@ -39,7 +39,6 @@ import computePermissions from "../../core/compusePermissions";
 import PageDataElement from "./PageDataElement";
 
 const theme = styles.dashboardItem;
-const EMPTY_ARRAY = [];
 
 const DEFAULT_PREVIEW_LENGTH = 300;
 const BOOKMARK=(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor"><path d="M5,21V5Q5,4.17 5.59,3.59T7,3H17q0.82,0 1.41,0.59T19,5V21l-7-3L5,21Zm2-3.05l5-2.15l5,2.15V5H7V17.95ZM7,5H17H12H7Z"/></svg>)
@@ -537,28 +536,7 @@ const handleBookmark = async (event) => {
   /*
    * SHARE
    */
-  const onClickShare = (event) => {
-  event?.preventDefault();
-  event?.stopPropagation();
 
-  openDialog({
-    isOpen: true,
-    title: null,
-    scrollY: false,
-
-
-    text: (
-      <ShareList
-        page={page}
-        profile={currentProfile}
-        authorProfile={page.author}
-      />
-    ),
-
-
- 
-  });
-};
   const handleShare = (event) => {
     event?.preventDefault();
     event?.stopPropagation();
@@ -569,7 +547,7 @@ const handleBookmark = async (event) => {
       text: (
         <ShareList
           page={page}
-          profile={currentProfile}
+          previewLength={300}
           authorProfile={page.author}
 
       

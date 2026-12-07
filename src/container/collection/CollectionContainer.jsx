@@ -1044,8 +1044,40 @@ type={collection.type}
                   Edit room
                 </div>
               )}
+{canAdd && (
+  <button
+    type="button"
+    onClick={() =>
+      router.push(
+        Paths.addToCollection.createRoute(colId)
+      )
+    }
+    className={
+      styles.button.base + " " +
+      styles.button.primary
+    }
+  >
+    Add to Room
+  </button>
+)}
 
-              {canAdd && (
+{currentProfile && (
+  <button
+    type="button"
+    onClick={() =>
+      router.push(
+        Paths.addItemToCollection.createRoute(colId)
+      )
+    }
+    className={
+      styles.button.base + " " +
+      styles.button.secondary
+    }
+  >
+    Add Room to...
+  </button>
+)}
+              {/* {canAdd && (
                 <div
                   type="button"
                   onClick={() =>
@@ -1059,7 +1091,7 @@ type={collection.type}
                 >
                   Add to Room
                 </div>
-              )}
+              )} */}
             </div>
           </div>
         </section>

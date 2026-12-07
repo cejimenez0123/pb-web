@@ -87,9 +87,9 @@ export default function IndexItem({item,type}) {
     const handleAddToClick = ()=>{
  
        if(item.author){
-        router.push(Paths.addStoryToCollection.story(item.id))
+        router.push(Paths.addItemToCollection.story(item.id))
        }else{
-      router.push(Paths.addToCollection.createRoute(item.id))
+      router.push(Paths.addItemToCollection.collection(item.id))
       }
       resetDialog()
     }
@@ -98,7 +98,7 @@ export default function IndexItem({item,type}) {
    
 const handleAddToLibrary=()=>{
 
-  router.push(Paths.addStoryToCollection.collection(item.id))
+  router.push(Paths.addItemToCollection.collection(item.id))
   resetDialog()
 }
 const [feedback,setFeedback]=useState()

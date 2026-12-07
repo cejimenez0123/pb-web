@@ -1,8 +1,12 @@
+////
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useIonRouter } from "@ionic/react";
 import { Preferences } from "@capacitor/preferences";
+import { toCanvas } from "html-to-image";
+
+import StoryShareCard from "./StoryShareCard";
 
 import {
   deleteStoryFromCollection,
@@ -12,18 +16,16 @@ import {
 import checkResult from "../../core/checkResult";
 import Enviroment from "../../core/Enviroment";
 import Paths from "../../core/paths";
-import { useDialog } from "../../domain/usecases/useDialog";
 import computePermissions from "../../core/compusePermissions";
+import { useDialog } from "../../domain/usecases/useDialog";
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
 
 import ReportContentDialog from "../auth/ReportProfileDialog.jsx";
 import { setPageInView } from "../../actions/PageActions.jsx";
 
-const EMPTY_ARRAY = [];
-
 const MENU_ITEM =
-  "block w-[100%] min-w-0 border-b border-base-content/10 bg-cream py-3 text-left dark:bg-base-bgDark";
+  "block w-[100%] min-w-0 border-b border-base-content/10 bg-cream py-3 text-left dark:bg-base-bgDark disabled:cursor-wait disabled:opacity-50";
 
 const MENU_TEXT =
   "px-4 text-base text-soft dark:text-cream";
@@ -57,24 +59,33 @@ function findArchiveBookmark(profile, storyId) {
   const archive = getArchiveCollection(profile);
 
   const storyLink = archive?.collection?.storyIdList?.find(
-    (item) => String(item?.storyId) === String(storyId)
+    (item) =>
+      String(item?.storyId) === String(storyId)
   );
 
   if (!storyLink) return null;
 
   return {
     ...storyLink,
-    stId: storyLink.id || storyLink._id,
+    stId:
+      storyLink.stId ||
+      storyLink.id ||
+      storyLink._id ||
+      null,
     collectionId: archive.id,
   };
 }
 
-/*
- * Find the StoryToCollection relationship in the add response,
- * without assuming a particular response nesting structure.
- */
-function findStoryLinkInResponse(value, storyId, seen = new Set()) {
-  if (!value || typeof value !== "object" || seen.has(value)) {
+function findStoryLinkInResponse(
+  value,
+  storyId,
+  seen = new Set()
+) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    seen.has(value)
+  ) {
     return null;
   }
 
@@ -96,7 +107,11 @@ function findStoryLinkInResponse(value, storyId, seen = new Set()) {
     : Object.values(value);
 
   for (const item of values) {
-    const found = findStoryLinkInResponse(item, storyId, seen);
+    const found = findStoryLinkInResponse(
+      item,
+      storyId,
+      seen
+    );
 
     if (found) return found;
   }
@@ -104,22 +119,95 @@ function findStoryLinkInResponse(value, storyId, seen = new Set()) {
   return null;
 }
 
+function safeFilename(value) {
+  return (
+    String(value || "plumbum-story")
+      .normalize("NFKD")
+      .replace(/[^\w\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .slice(0, 60)
+      .toLowerCase() || "plumbum-story"
+  );
+}
+
+async function waitForImages(node) {
+  const images = Array.from(
+    node.querySelectorAll("img")
+  );
+
+  await Promise.all(
+    images.map(async (image) => {
+      if (image.complete) {
+        if (image.decode) {
+          await image.decode().catch(() => {});
+        }
+        return;
+      }
+
+      await new Promise((resolve) => {
+        image.addEventListener("load", resolve, {
+          once: true,
+        });
+
+        image.addEventListener("error", resolve, {
+          once: true,
+        });
+      });
+    })
+  );
+}
+
+function canvasToBlob(canvas, mimeType, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob || blob.type !== mimeType) {
+          reject(
+            new Error(
+              `The browser could not create ${mimeType}.`
+            )
+          );
+          return;
+        }
+
+        resolve(blob);
+      },
+      mimeType,
+      quality
+    );
+  });
+}
+import QRCode from "qrcode";
 export default function ShareList({
   page,
   profile,
   authorProfile,
+  previewLength = 300,
 }) {
   const dispatch = useDispatch();
   const router = useIonRouter();
 
-  const currentProfile = useSelector(
-    (state) => state.users.currentProfile
+  const reduxProfile = useSelector(
+    (state) => state?.users?.currentProfile
   );
+
+  // Explicit prop takes precedence; Redux supports older callers.
+  const currentProfile = profile || reduxProfile || null;
+
+  const targetAuthorProfile =
+    authorProfile || page?.author || null;
 
   const { closeDialog } = useDialog();
   const { showAlert } = useAlert();
+const [qrCodeDataUrl, setQrCodeDataUrl] = useState("");
+const [qrCodeError, setQrCodeError] = useState(false);
+  const shareCardRef = useRef(null);
 
   const [bookmarkPending, setBookmarkPending] =
+    useState(false);
+
+  const [imageExportPending, setImageExportPending] =
     useState(false);
 
   const [savedOverride, setSavedOverride] =
@@ -132,26 +220,28 @@ export default function ShareList({
     useState(false);
 
   /*
-   * Reset local feedback when the displayed story
-   * or logged-in profile changes.
+   * Reset local bookmark feedback when the story
+   * or active profile changes.
    */
-
-useEffect(() => {
+ useEffect(() => {
   setSavedOverride(null);
-  setBookmarkPending(false);
 }, [page?.id, currentProfile?.id]);
 
-const archiveBookmark = findArchiveBookmark(
-  currentProfile,
-  page?.id
-);
+  /*
+   * Archive bookmark state.
+   */
+  const archiveBookmark = findArchiveBookmark(
+    currentProfile,
+    page?.id
+  );
 
-const activeBookmark =
-  savedOverride !== null
-    ? savedOverride
-    : archiveBookmark;
+  const activeBookmark =
+    savedOverride !== null
+      ? savedOverride
+      : archiveBookmark;
 
-const isSaved = Boolean(activeBookmark);
+  const isSaved = Boolean(activeBookmark);
+
   /*
    * Permissions.
    */
@@ -159,14 +249,33 @@ const isSaved = Boolean(activeBookmark);
     page,
     currentProfile,
     {
+      isOwner: (story, activeProfile) => {
+        const profileId = activeProfile?.id;
+
+        if (!profileId) return false;
+
+        return [
+          story?.author?.id,
+          story?.authorId,
+          story?.profileId,
+        ].some(
+          (id) =>
+            id != null &&
+            String(id) === String(profileId)
+        );
+      },
+
       getAccessList: (story) =>
-        story.betaReaders ?? [],
+        story?.betaReaders ?? [],
 
       getAccessRole: (entry) =>
-        entry.permission,
+        entry?.permission,
+
+      getAccessProfileId: (entry) =>
+        entry?.profileId,
 
       isPrivate: (story) =>
-        story.isPrivate,
+        story?.isPrivate,
 
       isOpen: () => false,
 
@@ -179,124 +288,262 @@ const isSaved = Boolean(activeBookmark);
    * Close menu before navigation.
    */
   const closeAndNavigate = (path) => {
+    if (!path) return;
+
     closeDialog();
     router.push(path, "forward");
   };
 
   /*
-   * Save / remove from Home.
+   * Save / remove from Archive.
    */
+  const handleBookmark = async () => {
+    if (bookmarkPending || !page?.id) return;
 
-const handleBookmark = async () => {
-  if (bookmarkPending || !page?.id) return;
+    if (!currentProfile?.id) {
+      showAlert({
+        message: "Please sign in to save stories.",
+        type: AlertType.error,
+      });
+      return;
+    }
 
-  if (!currentProfile?.id) {
-    showAlert({
-      message: "Please sign in to save stories.",
-      type: AlertType.success,
-    });
-    return;
-  }
+    setBookmarkPending(true);
 
-  setBookmarkPending(true);
+    const previousBookmark = activeBookmark;
 
-  const previousBookmark = activeBookmark;
+    try {
+      if (previousBookmark) {
+        const stId =
+          previousBookmark.stId ||
+          previousBookmark.id ||
+          previousBookmark._id;
 
-  try {
-    if (previousBookmark) {
-      const stId =
-        previousBookmark.stId ||
-        previousBookmark.id ||
-        previousBookmark._id;
+        if (!stId) {
+          throw new Error(
+            "The Archive bookmark relationship could not be found. Please refresh and try again."
+          );
+        }
 
-      if (!stId) {
-        throw new Error(
-          "The Archive bookmark relationship could not be found. Please refresh and try again."
+        const result = await dispatch(
+          deleteStoryFromCollection({ stId })
+        );
+
+        checkResult(
+          result,
+          () => {
+            setSavedOverride(false);
+
+            showAlert({
+              message: "Removed from Archive.",
+              type: AlertType.success,
+            });
+          },
+          (error) => {
+            setSavedOverride(previousBookmark);
+
+            showAlert({
+              message:
+                error?.message ||
+                "Couldn't remove this story.",
+              type: AlertType.error,
+            });
+          }
+        );
+      } else {
+        const archive =
+          getArchiveCollection(currentProfile);
+
+        if (!archive?.id) {
+          throw new Error(
+            "Your Archive collection isn't available."
+          );
+        }
+
+        const result = await dispatch(
+          addStoryListToCollection({
+            id: archive.id,
+            list: [page.id],
+            profile: currentProfile,
+          })
+        );
+
+        checkResult(
+          result,
+          (payload) => {
+            const addedLink = findStoryLinkInResponse(
+              payload,
+              page.id
+            );
+
+            if (addedLink) {
+              setSavedOverride({
+                ...addedLink,
+                storyId: page.id,
+                collectionId: archive.id,
+              });
+            } else {
+              // The story was saved, but the response did not
+              // include the relationship ID needed for removal.
+              // Keep the local saved state until profile refresh.
+              setSavedOverride({
+                storyId: page.id,
+                collectionId: archive.id,
+              });
+            }
+
+            showAlert({
+              message: "Saved to Archive.",
+              type: AlertType.success,
+            });
+          },
+          (error) => {
+            setSavedOverride(previousBookmark);
+
+            showAlert({
+              message:
+                error?.message ||
+                "Couldn't save this story.",
+              type: AlertType.error,
+            });
+          }
         );
       }
+    } catch (error) {
+      setSavedOverride(previousBookmark);
 
-      const result = await dispatch(
-        deleteStoryFromCollection({ stId })
-      );
+      showAlert({
+        message:
+          error?.message ||
+          "Something went wrong. Please try again.",
+        type: AlertType.error,
+      });
+    } finally {
+      setBookmarkPending(false);
+    }
+  };
+useEffect(() => {
+  let cancelled = false;
 
-      checkResult(
-        result,
-        () => {
-          setSavedOverride(false);
+  const generateQRCode = async () => {
+    if (!page?.id) {
+      setQrCodeDataUrl("");
+      return;
+    }
 
-          showAlert({
-            message: "Removed from Archive.",
-            type: AlertType.success,
-          });
+    setQrCodeDataUrl("");
+    setQrCodeError(false);
+
+    const shareUrl =
+      Enviroment.domain +
+      Paths.page.createRoute(page.id);
+
+    try {
+      const dataUrl = await QRCode.toDataURL(shareUrl, {
+        width: 256,
+        margin: 3,
+        errorCorrectionLevel: "Q",
+        color: {
+          dark: "#303A34",
+          light: "#F4F0E7",
         },
-        (error) => {
-          setSavedOverride(previousBookmark);
+      });
 
-          showAlert({
-            message:
-              error?.message || "Couldn't remove this story.",
-            type: AlertType.error,
-          });
-        }
-      );
-    } else {
-      const archive = getArchiveCollection(currentProfile);
+      if (!cancelled) {
+        setQrCodeDataUrl(dataUrl);
+      }
+    } catch (error) {
+      console.error("QR code generation failed:", error);
 
-      if (!archive?.id) {
-        throw new Error("Your Archive collection isn't available.");
+      if (!cancelled) {
+        setQrCodeError(true);
+      }
+    }
+  };
+
+  generateQRCode();
+
+  return () => {
+    cancelled = true;
+  };
+}, [page?.id]);
+  /*
+   * Download story preview as PNG or JPG.
+   */
+  const handleDownloadStoryImage = async (
+    format = "png"
+  ) => {
+    const node = shareCardRef.current;
+
+    if (!page?.id || !node || imageExportPending) {
+      return;
+    }
+
+    if (!["png", "jpg"].includes(format)) {
+      return;
+    }
+
+    setImageExportPending(true);
+
+    try {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
       }
 
-      const result = await dispatch(
-        addStoryListToCollection({
-          id: archive.id,
-          list: [page],
-          profile: currentProfile,
-        })
+      await waitForImages(node);
+
+      const canvas = await toCanvas(node, {
+        width: 1080,
+        height: 1350,
+        pixelRatio: 1,
+        cacheBust: true,
+        backgroundColor: "#F4F0E7",
+      });
+
+      const mimeType =
+        format === "jpg"
+          ? "image/jpeg"
+          : "image/png";
+
+      const blob = await canvasToBlob(
+        canvas,
+        mimeType,
+        format === "jpg" ? 0.94 : undefined
       );
 
-      checkResult(
-        result,
-        (payload) => {
-          const addedLink = findStoryLinkInResponse(
-            payload,
-            page.id
-          );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
 
-          setSavedOverride({
-            ...(addedLink || {}),
-            storyId: page.id,
-            collectionId: archive.id,
-          });
+      link.href = url;
+      link.download = `${safeFilename(page.title)}.${format}`;
 
-          showAlert({
-            message: "Saved to Archive.",
-            type: AlertType.success,
-          });
-        },
-        (error) => {
-          setSavedOverride(previousBookmark);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
 
-          showAlert({
-            message:
-              error?.message || "Couldn't save this story.",
-            type: AlertType.error,
-          });
-        }
-      );
+      // Delay revocation so the browser can begin the download.
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 2000);
+
+      closeDialog();
+
+      showAlert({
+        message: `${format.toUpperCase()} image downloaded.`,
+        type: AlertType.success,
+      });
+    } catch (error) {
+      console.error("Story image export failed:", error);
+
+      showAlert({
+        message:
+          "Couldn't create the image. Check that the story's images are accessible and try again.",
+        type: AlertType.error,
+      });
+    } finally {
+      setImageExportPending(false);
     }
-  } catch (error) {
-    setSavedOverride(previousBookmark);
-
-    showAlert({
-      message:
-        error?.message || "Something went wrong. Please try again.",
-      type: AlertType.error,
-    });
-  } finally {
-    setBookmarkPending(false);
-  }
-};
-
+  };
 
   /*
    * Copy share link.
@@ -309,11 +556,11 @@ const handleBookmark = async () => {
       Paths.page.createRoute(page.id);
 
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-      } else {
+      if (!navigator.clipboard?.writeText) {
         throw new Error("Clipboard unavailable.");
       }
+
+      await navigator.clipboard.writeText(url);
 
       closeDialog();
 
@@ -322,6 +569,8 @@ const handleBookmark = async () => {
         type: AlertType.success,
       });
     } catch (error) {
+      console.error("Copy share link failed:", error);
+
       showAlert({
         message: "Couldn't copy the link.",
         type: AlertType.error,
@@ -333,12 +582,13 @@ const handleBookmark = async () => {
    * Add story to another collection.
    */
   const handleAddToCollection = async () => {
+    if (!page?.id) return;
+
     if (!currentProfile?.id) {
       showAlert({
         message: "Please sign in.",
-        type: AlertType.success,
+        type: AlertType.error,
       });
-
       return;
     }
 
@@ -347,19 +597,20 @@ const handleBookmark = async () => {
         key: "token",
       });
 
-      if (!token.value) {
+      if (!token?.value) {
         showAlert({
           message: "Please sign in.",
-          type: AlertType.success,
+          type: AlertType.error,
         });
-
         return;
       }
 
       closeAndNavigate(
-        Paths.addStoryToCollection.story(page.id)
+        Paths.addItemToCollection.story(page.id)
       );
     } catch (error) {
+      console.error("Session check failed:", error);
+
       showAlert({
         message: "Unable to verify your session.",
         type: AlertType.error,
@@ -367,33 +618,11 @@ const handleBookmark = async () => {
     }
   };
 
-  const getShareSource = () => {
-    const pathname =
-      router.routeInfo?.pathname || "";
-
-    if (pathname.startsWith("/profile")) {
-      return "profile_page";
-    }
-
-    if (pathname.startsWith("/dashboard")) {
-      return "dashboard";
-    }
-
-    if (pathname.startsWith("/collection")) {
-      return "collection";
-    }
-
-    if (pathname.startsWith("/discovery")) {
-      return "discovery";
-    }
-
-    return "unknown";
-  };
+  if (!page) return null;
 
   return (
     <>
-    <div className="flex w-[100%] min-w-[240px] flex-col overflow-hidden bg-cream dark:bg-base-bgDark">
-
+      <div className="flex w-[100%] min-w-[240px] flex-col overflow-hidden bg-cream dark:bg-base-bgDark">
         {/* Add to Collection */}
         <button
           type="button"
@@ -410,16 +639,14 @@ const handleBookmark = async () => {
           <button
             type="button"
             className={MENU_ITEM}
-            onClick={() =>{
-              dispatch(setPageInView({page:page}))
+            onClick={() => {
+              dispatch(setPageInView({ page }));
               closeAndNavigate(
                 Paths.editor.createRoute(page.id)
-              )
+              );
             }}
           >
-            <h5 className={MENU_TEXT}>
-              Edit
-            </h5>
+            <h5 className={MENU_TEXT}>Edit</h5>
           </button>
         )}
 
@@ -434,33 +661,53 @@ const handleBookmark = async () => {
           </h5>
         </button>
 
-        {/* Save to Home */}
-      {/* Save to Archive */}
-{currentProfile?.id && (
-  <button
-    type="button"
-    disabled={bookmarkPending}
-    onClick={handleBookmark}
-    className={`${MENU_ITEM} disabled:opacity-50`}
-  >
-    <div className="flex w-[100%] items-center justify-between px-4">
-      <h5 className="text-base text-soft dark:text-cream">
-        {bookmarkPending
-          ? "Saving..."
-          : isSaved
-            ? "Remove from Archive"
-            : "Save to Archive"}
-      </h5>
+        {/* Download PNG */}
+<button
+  type="button"
+  disabled={imageExportPending || !qrCodeDataUrl}
+  className={MENU_ITEM}
+  onClick={() => handleDownloadStoryImage("png")}
+>
+  <h5 className={MENU_TEXT}>
+    {imageExportPending
+      ? "Preparing image..."
+      : qrCodeError
+        ? "QR code unavailable"
+        : !qrCodeDataUrl
+          ? "Preparing preview..."
+          : "Download Preview"}
+  </h5>
+</button>
+        {/* Download JPG */}
+    
 
-      <span
-        className="text-soft my-auto dark:text-cream"
-        aria-hidden="true"
-      >
-        {isSaved ? "✓" : "+"}
-      </span>
-    </div>
-  </button>
-)}
+        {/* Save to Archive */}
+        {currentProfile?.id && (
+          <button
+            type="button"
+            disabled={bookmarkPending}
+            onClick={handleBookmark}
+            className={MENU_ITEM}
+          >
+            <div className="flex w-[100%] items-center justify-between px-4">
+              <h5 className="text-base text-soft dark:text-cream">
+                {bookmarkPending
+                  ? "Saving..."
+                  : isSaved
+                    ? "Remove from Archive"
+                    : "Save to Archive"}
+              </h5>
+
+              <span
+                className="my-auto text-soft dark:text-cream"
+                aria-hidden="true"
+              >
+                {isSaved ? "✓" : "+"}
+              </span>
+            </div>
+          </button>
+        )}
+
         {/* Report and Block */}
         {!canEdit && (
           <>
@@ -471,18 +718,15 @@ const handleBookmark = async () => {
                 if (!currentProfile?.id) {
                   showAlert({
                     message: "Please sign in.",
-                    type: AlertType.success,
+                    type: AlertType.error,
                   });
-
                   return;
                 }
 
                 setReportDialogOpen(true);
               }}
             >
-              <h5 className={MENU_TEXT}>
-                Report
-              </h5>
+              <h5 className={MENU_TEXT}>Report</h5>
             </button>
 
             <button
@@ -492,9 +736,8 @@ const handleBookmark = async () => {
                 if (!currentProfile?.id) {
                   showAlert({
                     message: "Please sign in.",
-                    type: AlertType.success,
+                    type: AlertType.error,
                   });
-
                   return;
                 }
 
@@ -509,12 +752,34 @@ const handleBookmark = async () => {
         )}
       </div>
 
+      {/* Off-screen export card. It must remain mounted. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          top: 0,
+          left: "-12000px",
+          width: "1080px",
+          height: "1350px",
+          pointerEvents: "none",
+          zIndex: -1,
+        }}
+      >
+      <StoryShareCard
+  ref={shareCardRef}
+  page={page}
+  authorProfile={targetAuthorProfile}
+
+  qrCodeDataUrl={qrCodeDataUrl}
+/>
+      </div>
+
       {/* Report */}
-      {authorProfile && (
+      {targetAuthorProfile?.id && (
         <ReportContentDialog
           contentType="profile"
-          contentId={profile?.id}
-          reportedProfileId={authorProfile.id}
+          contentId={targetAuthorProfile.id}
+          reportedProfileId={targetAuthorProfile.id}
           mode="report"
           isOpen={isReportDialogOpen}
           onClose={() => setReportDialogOpen(false)}
@@ -530,11 +795,11 @@ const handleBookmark = async () => {
       )}
 
       {/* Block */}
-      {authorProfile && (
+      {targetAuthorProfile?.id && (
         <ReportContentDialog
           contentType="profile"
-          contentId={profile?.id}
-          reportedProfileId={authorProfile.id}
+          contentId={targetAuthorProfile.id}
+          reportedProfileId={targetAuthorProfile.id}
           mode="block"
           isOpen={isBlockDialogOpen}
           onClose={() => setBlockDialogOpen(false)}
@@ -551,3 +816,5 @@ const handleBookmark = async () => {
     </>
   );
 }
+
+

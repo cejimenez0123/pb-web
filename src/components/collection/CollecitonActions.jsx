@@ -59,7 +59,7 @@ return(<div className="flex flex-wrap sm:flex-nowrap items-center justify-betwee
         <li>
           <button
             onClick={() =>
-              router.push(Paths.addStoryToCollection.collection(collection.id))
+              router.push(Paths.addItemToCollection.collection(collection.id))
             }
             className="flex items-center gap-2 px-3 dark:text-cream  bg-base-bg  hover:bg-sky-100 py-2 hover:bg-gray-100 rounded-md w-full text-left"
           >

@@ -1,15 +1,18 @@
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router";
 import { IonContent, useIonRouter } from "@ionic/react";
+
 import ErrorBoundary from "../../ErrorBoundary";
+
 import checkResult from "../../core/checkResult";
+import grabId from "../../core/grabId";
+import shortName from "../../core/shortName";
+import styles from "../../styles/style";
+import usePaginatedResource from "../../core/usePaginatedResource";
+
 import {
   getStory,
 } from "../../actions/StoryActions";
@@ -19,19 +22,20 @@ import {
   getMyCollections,
 } from "../../actions/CollectionActions";
 
-import CreateCollectionForm from "../../components/collection/CreateCollectionForm";
 import { useDialog } from "../../domain/usecases/useDialog";
+
+import CreateCollectionForm from "../../components/collection/CreateCollectionForm";
 import AddToItem from "../../components/collection/AddToItem";
 import PaginatedList from "../../components/page/PaginatedList";
-import Pill from "../../components/Pill";
-import shortName from "../../core/shortName";
-import styles from "../../styles/style";
-import usePaginatedResource from "../../core/usePaginatedResource";
 import EmptyState from "../../components/general/EmptyState";
-import grabId from "../../core/grabId";
 import LoadingState from "../../components/LoadingState";
+import Pill from "../../components/Pill";
 
-// ── Helpers ──────────────────────────────────────────
+const PAGE_SIZE = 8;
+
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
 
 function getPlainText(value) {
   if (!value) return "";
@@ -56,13 +60,12 @@ function isForbiddenError(error) {
   );
 }
 
-// ── Item Preview ─────────────────────────────────────
+// --------------------------------------------------
+// Selected Item Preview
+// --------------------------------------------------
 
-function ItemPreview({ item, type }) {
-  const isStory = type === "story";
-
-  const title =
-    shortName(item?.title, 60) || "Untitled";
+function ItemPreview({ item, isStory }) {
+  const title = shortName(item?.title, 60) || "Untitled";
 
   const description = getPlainText(item?.description);
 
@@ -82,7 +85,7 @@ function ItemPreview({ item, type }) {
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <p className={styles.addToCollection.itemType}>
-            {isStory ? "Story" : "Collection"}
+            {isStory ? "Story" : "Room"}
           </p>
 
           <h2 className={styles.addToCollection.itemTitle}>
@@ -110,7 +113,9 @@ function ItemPreview({ item, type }) {
   );
 }
 
-// ── Collection Header ────────────────────────────────
+// --------------------------------------------------
+// Section Header
+// --------------------------------------------------
 
 function CollectionHeader() {
   return (
@@ -130,26 +135,22 @@ function CollectionHeader() {
   );
 }
 
-// ── Loading State ────────────────────────────────────
+// --------------------------------------------------
+// Error States
+// --------------------------------------------------
 
-
-
-
-
-// ── Not Found ─────────────────────────────────────────
-
-function NotFoundState({ type }) {
+function NotFoundState({ isStory }) {
   const router = useIonRouter();
 
   return (
     <main className={styles.addToCollection.content}>
       <div className={styles.addToCollection.state}>
         <p className={styles.addToCollection.eyebrow}>
-          {type === "story" ? "Story" : "Item"}
+          {isStory ? "Story" : "Room"}
         </p>
 
         <h1 className={styles.addToCollection.stateHeading}>
-          We couldn't find this item
+          We couldn't find this {isStory ? "story" : "room"}
         </h1>
 
         <p className={styles.addToCollection.stateBody}>
@@ -167,8 +168,6 @@ function NotFoundState({ type }) {
     </main>
   );
 }
-
-// ── No Permission ─────────────────────────────────────
 
 function NoPermissionUI() {
   const router = useIonRouter();
@@ -206,24 +205,31 @@ function NoPermissionUI() {
   );
 }
 
-// ── Main Component ───────────────────────────────────
-const PAGE_SIZE=8
-export default function AddStoryToCollection() {
+// --------------------------------------------------
+// Main Component
+// --------------------------------------------------
+
+export default function AddItemToCollectionContainer() {
   const router = useIonRouter();
   const dispatch = useDispatch();
 
-const id = grabId(location.pathname)
-  const {  type } = useParams();
+  const { id: routeId, type } = useParams();
+
+  // Keep grabId as a fallback for existing navigation
+  // paths that may not populate the route parameter.
+  const id = routeId || grabId(location.pathname);
 
   const itemType = type || "story";
   const isStory = itemType === "story";
+  const isCollection = itemType === "collection";
+  const isSupported = isStory || isCollection;
 
   const pageInView = useSelector(
     (state) => state.pages.pageInView
   );
 
   const initialItem =
-    isStory && pageInView?.id === id
+    isStory && String(pageInView?.id) === String(id)
       ? pageInView
       : null;
 
@@ -232,35 +238,46 @@ const id = grabId(location.pathname)
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
 
-  const {
-    openDialog,
-    closeDialog,
-    resetDialog,
-  } = useDialog();
+  const { openDialog } = useDialog();
 
-   const resource = usePaginatedResource({
-    cacheKey:`add-item-${itemType}-${id}-collections`,
-    fetcher:getMyCollections,
-    search:search,
-    enabled:true, 
-    infinite:true,
-    pageSize:PAGE_SIZE
-  })
+  // ------------------------------------------------
+  // Destination Rooms
+  // ------------------------------------------------
+
+  const resource = usePaginatedResource({
+    cacheKey: `add-item-${itemType}-${id}-collections`,
+    fetcher: getMyCollections,
+    search,
+    enabled: Boolean(id && isSupported),
+    infinite: true,
+    pageSize: PAGE_SIZE,
+  });
+
+  // ------------------------------------------------
+  // Load Source Item
+  // ------------------------------------------------
+
   useEffect(() => {
     let cancelled = false;
 
     if (!id) {
       setItem(null);
-      setError("Missing item id.");
+      setError(new Error("Missing item id."));
       setLoading(false);
-      return undefined;
+
+      return () => {
+        cancelled = true;
+      };
     }
 
-    if (!["story", "collection"].includes(itemType)) {
+    if (!isSupported) {
       setItem(null);
-      setError(`Unsupported item type: ${itemType}`);
+      setError(new Error(`Unsupported item type: ${itemType}`));
       setLoading(false);
-      return undefined;
+
+      return () => {
+        cancelled = true;
+      };
     }
 
     const loadItem = async () => {
@@ -271,6 +288,8 @@ const id = grabId(location.pathname)
         const result = isStory
           ? await dispatch(getStory({ id }))
           : await dispatch(fetchCollectionProtected({ id }));
+
+        if (cancelled) return;
 
         if (!result) {
           throw new Error(`Unable to load ${itemType}.`);
@@ -285,9 +304,9 @@ const id = grabId(location.pathname)
               ? payload?.story
               : payload?.collection || payload;
 
-            if (!loadedItem) {
+            if (!loadedItem?.id) {
               setItem(null);
-              setError(`${isStory ? "Story" : "Collection"} not found.`);
+              setError(new Error(`${isStory ? "Story" : "Room"} not found.`));
               return;
             }
 
@@ -317,48 +336,56 @@ const id = grabId(location.pathname)
     return () => {
       cancelled = true;
     };
-  }, [dispatch, id, itemType, isStory]);
+  }, [dispatch, id, itemType, isStory, isSupported]);
 
-  // ── Create Room ────────────────────────────────────
+  // ------------------------------------------------
+  // Create a New Room
+  // ------------------------------------------------
 
- const openCreateCollection = useCallback(() => {
-  if (!item) return;
+  const openCreateCollection = useCallback(() => {
+    if (!item) return;
 
-  openDialog({
-    text: (
-      <CreateCollectionForm
-        initPages={isStory ? [item] : []}
-        initCollections={!isStory ? [item] : []}
-      />
-    ),
-  });
-}, [openDialog, isStory, item]);
+    openDialog({
+      text: (
+        <CreateCollectionForm
+          initPages={isStory ? [item] : []}
+          initCollections={isCollection ? [item] : []}
+        />
+      ),
+    });
+  }, [openDialog, item, isStory, isCollection]);
 
-  // ── Render collections ─────────────────────────────
+  // ------------------------------------------------
+  // Render Destination Rooms
+  // ------------------------------------------------
 
   const renderCollection = useCallback(
     (collection) => {
-      if (!collection?.id) return null;
+      if (!collection?.id || !item?.id) return null;
 
+      // A Room cannot be added to itself.
       if (
-        itemType === "collection" &&
-        collection.id === item?.id
+        isCollection &&
+        String(collection.id) === String(item.id)
       ) {
         return null;
       }
 
       return (
         <AddToItem
+          key={collection.id}
           col={collection}
           item={item}
           itemType={itemType}
         />
       );
     },
-    [item, itemType]
+    [item, itemType, isCollection]
   );
 
-  // ── Loading ────────────────────────────────────────
+  // ------------------------------------------------
+  // Loading
+  // ------------------------------------------------
 
   if (loading) {
     return (
@@ -368,7 +395,9 @@ const id = grabId(location.pathname)
     );
   }
 
-  // ── Errors ─────────────────────────────────────────
+  // ------------------------------------------------
+  // Errors
+  // ------------------------------------------------
 
   if (!item || error) {
     return (
@@ -376,55 +405,54 @@ const id = grabId(location.pathname)
         {isForbiddenError(error) ? (
           <NoPermissionUI />
         ) : (
-          <NotFoundState type={itemType} />
+          <NotFoundState isStory={isStory} />
         )}
       </IonContent>
     );
   }
 
-  // ── Main View ──────────────────────────────────────
+  // ------------------------------------------------
+  // Main View
+  // ------------------------------------------------
 
   return (
-    <IonContent fullscreen={true}
-    scrollY={true}>
+    <IonContent fullscreen={true} scrollY={true}>
       <main className={styles.pageShell.base}>
         <ErrorBoundary>
+          {/* Header and Selected Item */}
+
           <div className={styles.pageShell.head}>
-       
- <button
-                  type="button"
-                  onClick={() => router.goBack()}
-                  className={styles.addToCollection.backButton+" mb-4"}
-                >
-                  Back
-                </button>
+            <button
+              type="button"
+              onClick={() => router.goBack()}
+              className={`${styles.addToCollection.backButton} mb-4`}
+            >
+              Back
+            </button>
+
             <header className={styles.pageShell.head}>
               <div className="flex items-start justify-between gap-4 px-2">
                 <div className="min-w-0">
                   <p className={styles.addToCollection.eyebrow}>
-                    Add to Rooms
+                    {isStory ? "Add Story to Rooms" : "Add Room to Rooms"}
                   </p>
 
                   <h1 className={styles.addToCollection.heading}>
                     Choose where this belongs
                   </h1>
 
-                  <p className={styles.addToCollection.body+" mb-4 "}>
-                    Add this {isStory ? "story" : "item"} to
+                  <p className={`${styles.addToCollection.body} mb-4`}>
+                    Add this {isStory ? "story" : "Room"} to
                     as many Rooms as you want.
                   </p>
                 </div>
-
-               
               </div>
             </header>
-
-            {/* Selected Item */}
 
             <div className={styles.addToCollection.section}>
               <ItemPreview
                 item={item}
-                type={itemType}
+                isStory={isStory}
               />
             </div>
 
@@ -456,66 +484,67 @@ const id = grabId(location.pathname)
                 <Pill
                   label="New Room"
                   onClick={openCreateCollection}
-                  baseClass=" mt-4 text-plumb-surface bg-plumb-mint rounded-full"
-                  
+                  baseClass="mt-4 text-plumb-surface bg-plumb-mint rounded-full"
                 />
               </div>
             </section>
-
-            {/* Existing Rooms */}
-
           </div>
+
+          {/* Existing Rooms */}
+
           <div className={styles.pageShell.body}>
-      
-              <div id="existing-rooms-heading"
-              >
+            <section
+              aria-labelledby="existing-rooms-heading"
+              className={styles.pageShell.body}
+            >
+              <div id="existing-rooms-heading">
                 <CollectionHeader />
               </div>
-  <section aria-labelledby="existing-rooms-heading"
-          className={styles.pageShell.body}>
-     
-                <label
-                  htmlFor="room-search"
-                  className="sr-only"
+
+              {/* Search */}
+
+              <label
+                htmlFor="room-search"
+                className="sr-only"
+              >
+                Search Rooms
+              </label>
+
+              <div className={styles.input.search.searchWrap}>
+                <span
+                  aria-hidden="true"
+                  className={styles.input.search.searchLabel}
                 >
-                  Search Rooms
-                </label>
+                  Search
+                </span>
 
-                <div className={styles.input.search.searchWrap}>
-                  <span
-                    aria-hidden="true"
-                    className={styles.input.search.searchLabel}
-                  >
-                    Search
-                  </span>
-
-                  <input
-                    id="room-search"
-                    type="search"
-                    value={search}
-                    onChange={(event) =>
-                      setSearch(event.target.value)
-                    }
-                    placeholder="Room title..."
-                className={[styles.input.search.input," "].join(" ")}
-                  />
-                </div>
-     
-
-              <div className={styles.pageShell.base+" mt-4"}>
-                   <PaginatedList
-                 renderItem={renderCollection}
-                 emptyState={ <EmptyState
-              text={
-                search
-                  ? "No matching stories."
-                  : "No stories yet."
-              }
-            />}
-            className=""
-                resource={resource}
+                <input
+                  id="room-search"
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Room title..."
+                  className={styles.input.search.input}
                 />
-             
+              </div>
+
+              {/* Room List */}
+
+              <div className={`${styles.pageShell.base} mt-4`}>
+                <PaginatedList
+                  renderItem={renderCollection}
+                  resource={resource}
+                  className=""
+                  emptyState={
+                    <EmptyState
+                      text={
+                        search
+                          ? "No matching Rooms."
+                          : "No Rooms available yet."
+                      }
+                    />
+                  }
+                />
               </div>
             </section>
           </div>

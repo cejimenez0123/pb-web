@@ -1,3 +1,4 @@
+import DashboardItem from "../page/DashboardItem";
 import StoryPreview from "../page/StoryPreview";
 import RoomPreview from "../room/RoomPreview";
 import BookDashboardItem from "./BookDashboardItem";
@@ -39,15 +40,20 @@ function FeedItem({
 }) {
   const content = getFeedContent(item);
   const contentType = getFeedContentType(content);
-
+console.log(item)
   if (!content?.id) return null;
 
   if (contentType === "story") {
     return (
-      <StoryPreview
-        page={content}
-        shortenTo={shortenTo ?? 300}
+      <DashboardItem 
+        item={item.content}
+        page={item.content}
+shortenTo={400}
+  showPermissionRequest={true}
+      
+      
       />
+  
     );
   }
 

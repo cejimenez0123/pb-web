@@ -62,7 +62,7 @@ const liClass=" dark:bg-base-bg dark:border-b dark:border-1 dark:border-plumb-su
         <li   
          className={liClass}
         // className="dark:text-plumb-surface pt-3 pb-2 text-center cursor-pointer"
-          onClick={() => router.push(Paths.addStoryToCollection.story(id))}>
+          onClick={() => router.push(Paths.addItemToCollection.story(id))}>
         <p className={pLiClass}>Add to Collection</p> 
         </li>
         {accessToken && (

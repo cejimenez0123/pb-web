@@ -70,15 +70,13 @@ const Paths ={
         route:'/col/:id/add',
         createRoute:(id)=>{return `/col/${id}/add`}},
     
-    addStoryToCollection:{
-        pre:"/item",
-        collection:(id)=>`/item/${id}/collection`,
-        story:(id)=>`/item/${id}/story`,
-               route:"/item/:id/:type",
-        createRoute:(id)=>{
-            return `/item/${id}/collection`
-        }
-    },
+addItemToCollection: {
+  pre: "/item",
+  collection: (id) => `/item/${id}/collection`,
+  story: (id) => `/item/${id}/story`,
+  route: "/item/:id/:type",
+  createRoute: (id) => `/item/${id}/collection`,
+},
     discovery:"/discovery",
     home:`/home`,
     about:()=>{return `/about`},

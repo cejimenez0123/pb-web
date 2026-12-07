@@ -75,7 +75,6 @@ import ApplyContainer from "./container/ApplyContainer.jsx";
 import PrivacyNoticeContrainer from "./container/PrivacyNoticeContainer.jsx";
 import SettingsContainer from "./container/SettingsContainer";
 import TermsContainer from "./container/TermsContainer.jsx";
-import AddStoryToCollectionContainer from "./container/collection/AddStoryToCollection";
 import AddToCollectionContainer from "./container/collection/AddToCollection";
 import CollectionContainer from "./container/collection/CollectionContainer";
 import EditCollectionContainer from "./container/collection/EditCollectionContainer.jsx";
@@ -97,6 +96,7 @@ import useTermsAcceptance from "./core/useTermsAcceptance.jsx";
 import ContentHubContainer from "./container/ContentHubContainer.jsx";
 import styles from "./styles/style.js";
 import usePushNotificationListener from "./domain/usecases/usePushNotificationListener.jsx";
+import AddItemToCollectionContainer from "./container/collection/AddItemToCollectioncontainer.jsx";
 
 const GOOGLE_MAPS_LIBRARIES = ["places"];
 
@@ -710,13 +710,14 @@ function RootRoute() {
 
                   <Route
                     path={
-                      Paths.addStoryToCollection
-                        .route
+                      Paths.addItemToCollection.route
+                   
                     }
                     render={() => (
                       <PageWrapper>
                         <PrivateRoute>
-                          <AddStoryToCollectionContainer />
+                          <AddItemToCollectionContainer />
+                         
                         </PrivateRoute>
                       </PageWrapper>
                     )}
