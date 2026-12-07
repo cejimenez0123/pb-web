@@ -9,8 +9,8 @@ import StoryPreview from "./StoryPreview";
 |--------------------------------------------------------------------------
 | STORY SHARE CARD SETTINGS
 |--------------------------------------------------------------------------
-| Change these values to adjust the exported image.
-| Dimensions are in pixels.
+| All dimensions are in pixels.
+| The exported image is ALWAYS dark, regardless of device appearance.
 */
 
 const CARD_SETTINGS = {
@@ -30,7 +30,7 @@ const CARD_SETTINGS = {
   // Title
   titleMaxLength: 65,
   titleFontSize: 46,
-  titleLineHeight: 1.10,
+  titleLineHeight: 1.1,
   titleMaxLines: 2,
 
   // Description
@@ -41,14 +41,14 @@ const CARD_SETTINGS = {
 
   // Story preview
   previewMaxLength: 700,
-  previewFontSize: 28, //34
+  previewFontSize: 28,
   previewLineHeight: 1.5,
   previewTopGap: 20,
   previewParagraphGap: 12,
 
   // Preview heading sizes
-  previewH1FontSize: 43, //46
-  previewH2FontSize: 37, //40
+  previewH1FontSize: 43,
+  previewH2FontSize: 37,
 
   // Footer
   footerTopGap: 14,
@@ -58,14 +58,14 @@ const CARD_SETTINGS = {
   qrSize: 148,
   qrLabelFontSize: 10,
 
-  // Colors
-  background: "#F4F0E7",
-  text: "#303A34",
-  muted: "#85877D",
-  branding: "#53645A",
-  author: "#46554B",
-  border: "#B7B1A3",
-  footerBorder: "#D8D2C5",
+  // Dark theme colors
+  background: "#202923",
+  text: "#F4F0E7",
+  muted: "#C0C9C0",
+  branding: "#D5E2D5",
+  author: "#E5EAE2",
+  border: "#849286",
+  footerBorder: "#566458",
 };
 
 const DEFAULT_PREVIEW_LENGTH = CARD_SETTINGS.previewMaxLength;
@@ -87,12 +87,17 @@ function capText(value, maxLength) {
   const lastSpace = sliced.lastIndexOf(" ");
 
   return (
-    sliced.slice(
-      0,
-      lastSpace > 0 ? lastSpace : maxLength
-    ).trimEnd() + "…"
+    sliced
+      .slice(0, lastSpace > 0 ? lastSpace : maxLength)
+      .trimEnd() + "…"
   );
 }
+
+/*
+|--------------------------------------------------------------------------
+| STORY SHARE CARD
+|--------------------------------------------------------------------------
+*/
 
 const StoryShareCard = forwardRef(function StoryShareCard(
   {
@@ -113,7 +118,7 @@ const StoryShareCard = forwardRef(function StoryShareCard(
     page.author?.name ||
     "Writer";
 
-  // Limit title and description independently.
+  // Title and description limits
   const title = capText(
     page.title || "Untitled",
     settings.titleMaxLength
@@ -124,7 +129,7 @@ const StoryShareCard = forwardRef(function StoryShareCard(
     settings.descriptionMaxLength
   );
 
-  // Respect the supplied preview length, but enforce the card maximum.
+  // Preview length
   const requestedPreviewLength =
     Number.isFinite(Number(previewLength)) &&
     Number(previewLength) > 0
@@ -136,55 +141,93 @@ const StoryShareCard = forwardRef(function StoryShareCard(
     settings.previewMaxLength
   );
 
-const previewStyle = {
-  fontSize: `${settings.previewFontSize}px`,
-  lineHeight: settings.previewLineHeight,
-};
+  /*
+  |--------------------------------------------------------------------------
+  | STORY PREVIEW STYLING
+  |--------------------------------------------------------------------------
+  */
 
-const previewCss = `
-  .story-share-preview,
-  .story-share-preview * {
-    font-size: ${settings.previewFontSize}px !important;
-    line-height: ${settings.previewLineHeight} !important;
-  }
+  const previewStyle = {
+    fontSize: `${settings.previewFontSize}px`,
+    lineHeight: settings.previewLineHeight,
+    backgroundColor: settings.background,
+    color: settings.text,
+    colorScheme: "dark",
+  };
 
-  .story-share-preview h1 {
-    font-size: ${settings.previewH1FontSize}px !important;
-  }
+  const previewCss = `
+    .story-share-preview,
+    .story-share-preview * {
+      color: ${settings.text} !important;
+      font-size: ${settings.previewFontSize}px !important;
+      line-height: ${settings.previewLineHeight} !important;
+    }
 
-  .story-share-preview h2 {
-    font-size: ${settings.previewH2FontSize}px !important;
-  }
+    .story-share-preview h1 {
+      font-size: ${settings.previewH1FontSize}px !important;
+    }
 
-  .story-share-preview p {
-    margin-bottom: ${settings.previewParagraphGap}px !important;
-  }
-`;
+    .story-share-preview h2 {
+      font-size: ${settings.previewH2FontSize}px !important;
+    }
+
+    .story-share-preview p {
+      margin-bottom: ${settings.previewParagraphGap}px !important;
+    }
+
+    .story-share-preview a {
+      color: ${settings.branding} !important;
+      text-decoration: underline !important;
+    }
+
+    .story-share-preview blockquote {
+      border-left: 4px solid ${settings.border} !important;
+      padding-left: 20px !important;
+    }
+
+    .story-share-preview ul,
+    .story-share-preview ol {
+      padding-left: 1.5em !important;
+    }
+  `;
+
+  /*
+  |--------------------------------------------------------------------------
+  | SHARED DARK BACKGROUND
+  |--------------------------------------------------------------------------
+  */
+
+  const darkSurfaceStyle = {
+    backgroundColor: settings.background,
+    color: settings.text,
+    colorScheme: "dark",
+  };
 
   return (
     <article
       ref={ref}
+      className="story-share-card"
       style={{
         width: `${settings.width}px`,
         height: `${settings.height}px`,
         boxSizing: "border-box",
         padding: `${settings.outerPadding}px`,
-        backgroundColor: settings.background,
-        color: settings.text,
-        fontFamily: "inherit",
+        ...darkSurfaceStyle,
+        fontFamily: "Arial, sans-serif",
         overflow: "hidden",
       }}
     >
+      {/* Entire inner card */}
       <div
         style={{
           width: "100%",
           height: "100%",
-        //   boxSizing: "border-box",
-        //   border: `2px dotted ${settings.border}`,
+          boxSizing: "border-box",
           padding: `${settings.innerPaddingTop}px ${settings.innerPaddingX}px ${settings.innerPaddingBottom}px`,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
+          ...darkSurfaceStyle,
         }}
       >
         {/* Branding */}
@@ -195,6 +238,7 @@ const previewCss = `
             justifyContent: "space-between",
             flexShrink: 0,
             marginBottom: `${settings.headerBottomGap}px`,
+            ...darkSurfaceStyle,
           }}
         >
           <span
@@ -227,8 +271,10 @@ const previewCss = `
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
+            ...darkSurfaceStyle,
           }}
         >
+          {/* Title */}
           <h1
             style={{
               margin: 0,
@@ -241,11 +287,13 @@ const previewCss = `
               display: "-webkit-box",
               WebkitLineClamp: settings.titleMaxLines,
               WebkitBoxOrient: "vertical",
+              ...darkSurfaceStyle,
             }}
           >
             {title}
           </h1>
 
+          {/* Description */}
           {description && (
             <p
               style={{
@@ -253,31 +301,33 @@ const previewCss = `
                 fontSize: `${settings.descriptionFontSize}px`,
                 lineHeight: settings.descriptionLineHeight,
                 color: settings.muted,
+                ...darkSurfaceStyle,
               }}
             >
               {description}
             </p>
           )}
 
+          {/* Story preview */}
           <div
             style={{
               flex: 1,
               minHeight: 0,
               marginTop: `${settings.previewTopGap}px`,
               overflow: "hidden",
+              ...darkSurfaceStyle,
               fontSize: `${settings.previewFontSize}px`,
               lineHeight: settings.previewLineHeight,
-              color: settings.text,
             }}
           >
             {page.type === PageType.text ? (
-<StoryPreview
-  page={page}
-  previewCss={previewCss}
-  shortenTo={safePreviewLength}
-  className="story-share-preview"
-  style={previewStyle}
-/>
+              <StoryPreview
+                page={page}
+                previewCss={previewCss}
+                shortenTo={safePreviewLength}
+                className="story-share-preview"
+                style={previewStyle}
+              />
             ) : (
               <div
                 style={{
@@ -285,6 +335,7 @@ const previewCss = `
                   height: "100%",
                   maxHeight: "100%",
                   overflow: "hidden",
+                  ...darkSurfaceStyle,
                 }}
               >
                 <PageDataElement
@@ -308,6 +359,7 @@ const previewCss = `
             borderTop: `1px solid ${settings.footerBorder}`,
             paddingTop: `${settings.footerPaddingTop}px`,
             marginTop: `${settings.footerTopGap}px`,
+            ...darkSurfaceStyle,
           }}
         >
           <div>
@@ -333,6 +385,7 @@ const previewCss = `
             </div>
           </div>
 
+          {/* QR code */}
           {qrCodeDataUrl && (
             <div
               style={{
@@ -340,6 +393,7 @@ const previewCss = `
                 flexDirection: "column",
                 alignItems: "center",
                 gap: "5px",
+                ...darkSurfaceStyle,
               }}
             >
               <img
@@ -371,258 +425,3 @@ const previewCss = `
 });
 
 export default StoryShareCard;
-
-// import { forwardRef } from "react";
-
-// import { PageType } from "../../core/constants";
-// import PageDataElement from "./PageDataElement";
-// import StoryPreview from "./StoryPreview";
-
-// const DEFAULT_PREVIEW_LENGTH = 400;
-
-// const StoryShareCard = forwardRef(function StoryShareCard(
-//   {
-//     page,
-//     authorProfile,
-//     previewLength = DEFAULT_PREVIEW_LENGTH,
-//     qrCodeDataUrl,
-//   },
-//   ref
-// ) {
-//   if (!page) return null;
-
-//   const authorName =
-//     page.author?.username ||
-//     authorProfile?.username ||
-//     page.author?.name ||
-//     "Writer";
-
-//   const title = (page.title || "Untitled");
-
-//   const safePreviewLength =
-//     Number.isFinite(Number(previewLength)) &&
-//     Number(previewLength) > 0
-//       ? Math.floor(Number(previewLength))
-//       : DEFAULT_PREVIEW_LENGTH;
-
-//   return (
-//     <article
-//       ref={ref}
-//       style={{
-//         width: "1080px",
-//         height: "1350px",
-//         boxSizing: "border-box",
-//         padding: "38px",
-//         backgroundColor: "#F4F0E7",
-//         color: "#303A34",
-//         fontFamily: "inherit",
-//         overflow: "hidden",
-//       }}
-//     >
-//       <div
-//         style={{
-//           width: "100%",
-//           height: "100%",
-//           boxSizing: "border-box",
-//           border: "2px dotted #B7B1A3",
-//          padding: "28px 36px 24px",
-//           display: "flex",
-//           flexDirection: "column",
-//           overflow: "hidden",
-//         }}
-//       >
-//         {/* Branding */}
-//         <header
-//           style={{
-//             display: "flex",
-//             alignItems: "center",
-//             justifyContent: "space-between",
-//             flexShrink: 0,
-//             marginBottom: "20px",
-//           }}
-//         >
-//           <span
-//             style={{
-//               fontSize: "19px",
-//               fontWeight: 600,
-//               letterSpacing: "0.2em",
-//               color: "#53645A",
-//             }}
-//           >
-//             PLUMBUM
-//           </span>
-
-//           <span
-//             style={{
-//               fontSize: "15px",
-//               letterSpacing: "0.16em",
-//               color: "#85877D",
-//             }}
-//           >
-//             A STORY
-//           </span>
-//         </header>
-
-//         {/* Story content */}
-//         <main
-//           style={{
-//             flex: 1,
-//             minHeight: 0,
-//             display: "flex",
-//             flexDirection: "column",
-//             overflow: "hidden",
-//           }}
-//         >
-//           <h1
-//             style={{
-//               margin: 0,
-//               fontSize: "52px",
-//               lineHeight: 1.12,
-//               fontWeight: 600,
-//               letterSpacing: "-0.025em",
-//               color: "#303A34",
-//               overflow: "hidden",
-//               display: "-webkit-box",
-//               WebkitLineClamp: 2,
-//               WebkitBoxOrient: "vertical",
-//             }}
-//           >
-//             {title}
-//           </h1>
-
-//           {page.description && (
-//             <p
-//               style={{
-//                 margin: "12px 0 0",
-//                 fontSize: "23px",
-//                 lineHeight: 1.45,
-//                 color: "#70766D",
-//               }}
-//             >
-//               {page.description}
-//             </p>
-//           )}
-
-//           <div
-//             style={{
-//               flex: 1,
-//               minHeight: 0,
-//               marginTop: "20px",
-//               overflow: "hidden",
-//               fontSize: "25px",
-//               lineHeight: 1.55,
-//               color: "#303A34",
-//             }}
-//           >
-//             {page.type === PageType.text ? (
-//               <StoryPreview
-//                 page={page}
-//                 shortenTo={safePreviewLength}
-//                 className="
-//                   !text-[38px] !leading-[1.56]
-//                   [&_*]:!text-[38px]
-//                   [&_*]:!leading-[1.55]
-//                   [&_h1]:!text-[52px]
-//                   [&_h1]:!leading-[1.3]
-//                   [&_h2]:!text-[44px]
-//                   [&_h2]:!leading-[1.26]
-//               [&_p]:!mb-3
-//                   [&_blockquote]:!text-[38px]
-//                   [&_blockquote]:!leading-[1.5]
-//                   [&_ul]:pl-12
-//                   [&_ol]:pl-12
-//                 "
-//               />
-//             ) : (
-//               <div
-//                 style={{
-//                   width: "100%",
-//                   height: "100%",
-//                   maxHeight: "100%",
-//                   overflow: "hidden",
-//                 }}
-//               >
-//                 <PageDataElement
-//                   page={page}
-//                   compact={true}
-//                   isGrid={false}
-//                   truncateNumber={40}
-//                 />
-//               </div>
-//             )}
-//           </div>
-//         </main>
-
-//         {/* Author and QR code */}
-//         <footer
-//           style={{
-//             flexShrink: 0,
-//             display: "flex",
-//             alignItems: "center",
-//             justifyContent: "space-between",
-//             borderTop: "1px solid #D8D2C5",
-//             paddingTop: "10px",
-// marginTop: "14px",
-//           }}
-//         >
-//           <div>
-//             <div
-//               style={{
-//                 fontSize: "13px",
-//                 letterSpacing: "0.14em",
-//                 color: "#85877D",
-//                 marginBottom: "5px",
-//               }}
-//             >
-//               WRITTEN BY
-//             </div>
-
-//             <div
-//               style={{
-//                 fontSize: "20px",
-//                 fontWeight: 500,
-//                 color: "#46554B",
-//               }}
-//             >
-//               {authorName}
-//             </div>
-//           </div>
-
-//           {qrCodeDataUrl && (
-//             <div
-//               style={{
-//                 display: "flex",
-//                 flexDirection: "column",
-//                 alignItems: "center",
-//                 gap: "5px",
-//               }}
-//             >
-//               <img
-//                 src={qrCodeDataUrl}
-//                 alt="Scan to read this story"
-//                 style={{
-//                   display: "block",
-//                   width: "128px",
-//                   height: "128px",
-//                   objectFit: "contain",
-//                 }}
-//               />
-
-//               <span
-//                 style={{
-//                   fontSize: "10px",
-//                   letterSpacing: "0.14em",
-//                   color: "#85877D",
-//                 }}
-//               >
-//                 READ STORY
-//               </span>
-//             </div>
-//           )}
-//         </footer>
-//       </div>
-//     </article>
-//   );
-// });
-
-// export default StoryShareCard;

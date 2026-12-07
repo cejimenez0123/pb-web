@@ -5,7 +5,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useIonRouter } from "@ionic/react";
 import { Preferences } from "@capacitor/preferences";
 import { toCanvas } from "html-to-image";
-
+import { Capacitor } from "@capacitor/core";
+import { Media } from "@capacitor-community/media";
 import StoryShareCard from "./StoryShareCard";
 
 import {
@@ -37,7 +38,38 @@ function getProfileCollections(profile) {
     ? collections.flat(Infinity).filter(Boolean)
     : [];
 }
+async function getPlumbumAlbumIdentifier() {
+  const albumName = "Plumbum";
 
+  const findAlbum = async () => {
+    const [{ albums }, { path: albumsPath }] =
+      await Promise.all([
+        Media.getAlbums(),
+        Media.getAlbumsPath(),
+      ]);
+
+    return albums.find(
+      (album) =>
+        album.name === albumName &&
+        album.identifier.startsWith(albumsPath)
+    );
+  };
+
+  let album = await findAlbum();
+
+  if (!album) {
+    await Media.createAlbum({ name: albumName });
+    album = await findAlbum();
+  }
+
+  if (!album?.identifier) {
+    throw new Error(
+      "Couldn't find or create the Plumbum photo album."
+    );
+  }
+
+  return album.identifier;
+}
 function getArchiveCollection(profile) {
   const archive = getProfileCollections(profile).find(
     (item) =>
@@ -470,80 +502,119 @@ useEffect(() => {
   /*
    * Download story preview as PNG or JPG.
    */
-  const handleDownloadStoryImage = async (
-    format = "png"
-  ) => {
-    const node = shareCardRef.current;
 
-    if (!page?.id || !node || imageExportPending) {
-      return;
+const handleDownloadStoryImage = async (format = "png") => {
+  const node = shareCardRef.current;
+
+  if (!page?.id || !node || imageExportPending) {
+    return;
+  }
+
+  if (!["png", "jpg"].includes(format)) {
+    return;
+  }
+
+  setImageExportPending(true);
+
+  try {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
     }
 
-    if (!["png", "jpg"].includes(format)) {
-      return;
-    }
+    await waitForImages(node);
 
-    setImageExportPending(true);
+    const canvas = await toCanvas(node, {
+      width: 1080,
+      height: 1350,
+      pixelRatio: 1,
+      cacheBust: true,
+  backgroundColor: "#202923",
+    });
 
-    try {
-      if (document.fonts?.ready) {
-        await document.fonts.ready;
-      }
+    const mimeType =
+      format === "jpg"
+        ? "image/jpeg"
+        : "image/png";
 
-      await waitForImages(node);
+    const filename = safeFilename(page.title);
+    const isNative = Capacitor.isNativePlatform();
+    const platform = Capacitor.getPlatform();
 
-      const canvas = await toCanvas(node, {
-        width: 1080,
-        height: 1350,
-        pixelRatio: 1,
-        cacheBust: true,
-        backgroundColor: "#F4F0E7",
-      });
-
-      const mimeType =
-        format === "jpg"
-          ? "image/jpeg"
-          : "image/png";
-
-      const blob = await canvasToBlob(
-        canvas,
+    if (isNative && ["ios", "android"].includes(platform)) {
+      // Native image export: save directly to the photo library.
+      const dataUrl = canvas.toDataURL(
         mimeType,
         format === "jpg" ? 0.94 : undefined
       );
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
+      const saveOptions = {
+        path: dataUrl,
+      };
 
-      link.href = url;
-      link.download = `${safeFilename(page.title)}.${format}`;
+      if (platform === "android") {
+        saveOptions.albumIdentifier =
+          await getPlumbumAlbumIdentifier();
 
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+        // Android's Media plugin expects the filename without extension.
+        saveOptions.fileName = filename;
+      }
 
-      // Delay revocation so the browser can begin the download.
-      window.setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 2000);
+      await Media.savePhoto(saveOptions);
 
       closeDialog();
 
       showAlert({
-        message: `${format.toUpperCase()} image downloaded.`,
+        message:
+          platform === "ios"
+            ? "Image saved to Photos."
+            : "Image saved to your Plumbum album.",
         type: AlertType.success,
       });
-    } catch (error) {
-      console.error("Story image export failed:", error);
 
-      showAlert({
-        message:
-          "Couldn't create the image. Check that the story's images are accessible and try again.",
-        type: AlertType.error,
-      });
-    } finally {
-      setImageExportPending(false);
+      return;
     }
-  };
+
+    // Browser fallback.
+    const blob = await canvasToBlob(
+      canvas,
+      mimeType,
+      format === "jpg" ? 0.94 : undefined
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `${filename}.${format}`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 2000);
+
+    closeDialog();
+
+    showAlert({
+      message: `${format.toUpperCase()} image downloaded.`,
+      type: AlertType.success,
+    });
+  } catch (error) {
+    console.error("Story image export failed:", error);
+
+    showAlert({
+      message:
+        error?.message ||
+        "Couldn't save the image. Please try again.",
+      type: AlertType.error,
+    });
+  } finally {
+    setImageExportPending(false);
+  }
+};
+
 
   /*
    * Copy share link.
