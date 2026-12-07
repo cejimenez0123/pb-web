@@ -7,7 +7,7 @@ import { setEditingPage, setPageInView, } from '../actions/PageActions.jsx';
 import { sendGAEvent } from '../core/ga4.js';
 import Paths from '../core/paths';
 import checkResult from '../core/checkResult';
-import { PageType } from '../core/constants';
+import { PageType, RoleType } from '../core/constants';
 import { IonText,  IonSpinner, IonLabel, IonToggle, useIonRouter, } from '@ionic/react';
 import { debounce } from 'lodash';
 import ErrorBoundary from '../ErrorBoundary.jsx';
@@ -91,7 +91,7 @@ const joinWorkshop = () => {
   setJoining(true);
   dispatch(
     postCollectionRole({
-      type: "writer",
+      type: RoleType.commenter,
       profileId: profile.id,
       collectionId: item.id,
     })
@@ -125,7 +125,7 @@ const handleCardClick = () => {
 
 const handleJoinClick = (e) => {
   e.stopPropagation();
-  joinWorkshop();
+  joinWorkshop()
 };
 
   if (!item) return <WorkshopItemSkeleton />;

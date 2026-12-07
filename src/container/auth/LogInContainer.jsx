@@ -1,5 +1,5 @@
 
-import {  useEffect, useState } from "react";
+import {  useCallback, useEffect, useState } from "react";
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
 import "../../App.css";
@@ -8,7 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import Paths from "../../core/paths";
 import checkResult from "../../core/checkResult";
 import ForgotPasswordForm from "../../components/auth/ForgetPasswordForm";
-import { IonContent, useIonRouter } from "@ionic/react";
+import { IonContent, useIonAlert, useIonRouter } from "@ionic/react";
 import AppleSignInButton from "../../components/auth/AppleSignInButton";
 import GoogleLogin from "../../components/GoogleLogin";
 import { Capacitor } from "@capacitor/core";
@@ -16,6 +16,7 @@ import { useDialog } from "../../domain/usecases/useDialog.jsx";
 
 import useTermsAcceptance from "../../core/useTermsAcceptance.jsx";
 import styles from "../../styles/style.js";
+import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 
 export default function LogInContainer(props) {
   const { showAlert, closeAlert, showPrompt } = useAlert();
@@ -56,7 +57,7 @@ function LogInCard({ setSigningIn, setLogInError }) {
   const router = useIonRouter();
 const promptTermsAcceptance = useTermsAcceptance();
   const { showAlert, closeAlert, showPrompt } = useAlert();
-
+  const [presentAlert] = useIonAlert();
   const {
     openDialog,
   
@@ -77,11 +78,36 @@ const handleProfileSetupDialog = () => {
   });
 };
   const isNative = Capacitor.isNativePlatform();
-
+  const platform = Capacitor.getPlatform();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const showSettingsInstructions = useCallback(async () => {
+    const isIOS = platform === "ios";
+
+    const steps = isIOS
+      ? [
+          "Open your device's Settings.",
+          "Find Plumbum under Apps (or search for Plumbum).",
+          "Tap Notifications.",
+          "Turn on Allow Notifications."
+        ]
+      : [
+          "Open your device's Settings.",
+          "Go to Apps and select Plumbum.",
+          "Tap Notifications.",
+          "Turn on Allow notifications."
+        ];
+
+    await presentAlert({
+      header: "Enable Plumbum Notifications",
+      message:
+        "Your device is currently preventing Plumbum from requesting notification permission. You can enable notifications anytime by following these steps:\n\n" +
+        steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
+      buttons: ["Got it"]
+    });
+  }, [platform, presentAlert]);
 
   const handleAuthError = (err) => {
     const message =
@@ -106,6 +132,44 @@ const handleProfileSetupDialog = () => {
       });
     }
   };
+  
+    const requestPushPermission = useCallback(
+    async ({ showInstructions = true } = {}) => {
+      if (!isNative) return false;
+
+      try {
+        let permission = await FirebaseMessaging.checkPermissions();
+
+        if (permission.receive === "granted") {
+          await FirebaseMessaging.register();
+          return true;
+        }
+
+        if (
+          permission.receive === "prompt" ||
+          permission.receive === "prompt-with-rationale"
+        ) {
+          permission = await FirebaseMessaging.requestPermissions();
+        }
+
+        if (permission.receive !== "granted") {
+          if (showInstructions) {
+            await showSettingsInstructions();
+          }
+
+          return false;
+        }
+
+        await FirebaseMessaging.register();
+
+        return true;
+      } catch (error) {
+        console.error("Failed to request push permission:", error);
+        return false;
+      }
+    },
+    [isNative, showSettingsInstructions]
+  );
  const handleLogIn = () => {
     if (email.length > 3 && password.length) {
       setPending(true);
@@ -121,6 +185,7 @@ const handleProfileSetupDialog = () => {
           res,
           (payload) => {
             if (payload?.profile?.id) {
+              requestPushPermission()
               if (!payload?.termsCurrent) {
                 promptTermsAcceptance(() =>
                   router.push(Paths.home, "forward")

@@ -382,10 +382,10 @@ function createEmptyParameters({
       const payload = {
         ...current,
         ...snapshot,
-        id: resolvedId,
-        authorId: currentProfile.id,
-        profileId: currentProfile.id,
-        profile: currentProfile,
+        // id: resolvedId,
+        // authorId: currentProfile.id,
+        // profileId: currentProfile.id,
+        // profile: currentProfile,
       };
 
       const response = isNewStory

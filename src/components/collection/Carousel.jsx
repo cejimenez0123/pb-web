@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import PageDataElement from "../page/PageDataElement";
 import { register } from "swiper/element/bundle";
+import { PageType } from "../../core/constants";
 register();
 
 const SLIDE_HEIGHT = "h-[200px]";
@@ -61,7 +62,7 @@ export default function Carousel({ book, compact }) {
               {/* Content — fixed height, clipped */}
               <div className={`${SLIDE_HEIGHT} w-full overflow-hidden flex-shrink-0`}>
                 <div className="w-full h-full overflow-hidden">
-                  <PageDataElement page={stc.story} compact={true} truncateNumber={100} />
+                  {(stc.story && stc.story.type !== PageType.picture)&& <PageDataElement page={stc.story} compact={true} truncateNumber={100} />}
                 </div>
               </div>
             </div>

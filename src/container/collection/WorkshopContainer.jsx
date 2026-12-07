@@ -81,7 +81,10 @@ const WorkshopContainer = () => {
   const dispatch = useDispatch();
   const router = useIonRouter();
 
-const storyId = grabId(location.pathname)
+const isWorkshopRoute = location.pathname.includes("/workshop");
+const storyId = isWorkshopRoute
+  ? grabId(location.pathname)
+  : null;
   const isNative = DeviceCheck();
   const isMounted = useRef(true);
 
@@ -167,28 +170,32 @@ const {
    * Load story context when entering from a story.
    */
 
-  useEffect(() => {
-    if (!storyId) return;
-    dispatch(getStory({ id: storyId })).then((res) =>
-      checkResult(
-        res,
-        (payload) => {
-          dispatch(
-            setPagesInView({
-              page: payload.story,
-            })
-          );
-        },
-        (err) => {
-          showAlert({
-            message: err.message,
-            type: AlertType.error,
-          });
-        }
-      )
-    );
-  }, [storyId, dispatch]);
+useEffect(() => {
+  if (!storyId) return;
 
+  dispatch(getStory({ id: storyId })).then((res) =>
+    checkResult(
+      res,
+      (payload) => {
+        if (!isWorkshopRoute) return;
+
+        dispatch(
+          setPagesInView({
+            page: payload.story,
+          })
+        );
+      },
+      (err) => {
+        if (!isWorkshopRoute) return;
+
+        showAlert({
+          message: err.message,
+          type: AlertType.error,
+        });
+      }
+    )
+  );
+}, [storyId, isWorkshopRoute, dispatch, showAlert]);
   /*
    * Reset location when switching between global/local.
    */
@@ -285,65 +292,65 @@ const {
     setIsGlobal((prev) => !prev);
   };
 
-  const handleGroupClick = () => {
-      if (!currentProfile?.id) {
+
+const handleGroupClick = () => {
+  if (!currentProfile?.id) {
     showAlert({
       message: "Please sign in",
       type: AlertType.error,
     });
     return;
   }
-    if (!latLong?.latitude || !latLong?.longitude) return;
 
-    setLoading(true);
+  if (!latLong?.latitude || !latLong?.longitude) return;
 
-    dispatch(
-      setPagesInView({
-        pages: [],
-      })
-    );
+  const hasStory = Boolean(page?.id);
 
-    dispatch(
-      setCollections({
-        collections: [],
-      })
-    );
+  const mode = hasStory
+    ? RoleType.writer
+    : RoleType.commenter;
 
-    dispatch(
-      findWorkshopGroup({
-        profile: currentProfile,
-        story: page ?? null,
-        storyId:storyId,
-        mode:RoleType.writer,
-   
-        isGlobal,
-        location:latLong,
-        radius,
-      })
-    ).then((res) => {
-      checkResult(
-        res,
-        (payload) => {
-          if (payload?.collection) {
-            router.push(
-              Paths.collection.createRoute(
-                payload.collection.id
-              )
-            );
-          }
-        },
-        (err) => {
-          console.error(err)
-          showAlert({
-            message: err.message,
-            type: AlertType.error,
-          });
+  setLoading(true);
+
+  dispatch(setPagesInView({ pages: [] }));
+  dispatch(setCollections({ collections: [] }));
+
+  dispatch(
+    findWorkshopGroup({
+      profile: currentProfile,
+      story: hasStory ? page : null,
+      storyId: hasStory ? page.id : undefined,
+      mode,
+      isGlobal,
+      location: latLong,
+      radius,
+    })
+  ).then((res) => {
+    checkResult(
+      res,
+      (payload) => {
+        if (payload?.collection) {
+          router.push(
+            Paths.collection.createRoute(
+              payload.collection.id
+            )
+          );
         }
-      );
+      },
+      (err) => {
+        console.error(err);
 
-      setLoading(false);
-    });
-  };
+        showAlert({
+          message: err.message,
+          type: AlertType.error,
+        });
+      }
+    );
+
+    setLoading(false);
+  });
+};
+
 
   /*
    * Legacy page state reset.
