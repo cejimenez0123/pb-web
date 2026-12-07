@@ -198,7 +198,7 @@ function formatDate(dateStr) {
 
 function CalendarEmbed() {
   const { showAlert } = useAlert();
-  const { openDialog, closeDialog } = useDialog();
+  const { openDialog } = useDialog();
   const router = useIonRouter();
 
   const isPhone = useMediaQuery({
@@ -220,6 +220,8 @@ const [selectedHashtags, setSelectedHashtags] = useState([]);
 const [showAllHashtags, setShowAllHashtags] = useState(false);
   const savedEvents =
     useSelector((state) => state.users.events) || [];
+    const { currentProfile } = useSelector((state) => state.users);
+    const isLoggedIn = !!currentProfile?.id;
 const hashtagOptions = getPopularHashtags(list);
 
 const visibleHashtags = showAllHashtags
@@ -249,12 +251,6 @@ const toggleHashtag = (tag) => {
   const handleAddEvent = async (e, event) => {
     e.stopPropagation();
 
-    sendGAEvent("navigate_event", {
-      event_summary: event.summary,
-      hashtags: event.hashtags,
-      hashtags_count: event.hashtags?.length ?? 0,
-      source: "event_click",
-    });
 
     const eidMatch = event.googleLink?.match(
       /[?&]eid=([^&]+)/
@@ -265,27 +261,16 @@ const toggleHashtag = (tag) => {
       (eidMatch ? eidMatch[1] : "");
 
     try {
-      const { value: token } = await Preferences.get({
-        key: "token",
-      });
+  
 
-      if (!token || !gid) {
-        if (event.googleLink) {
-          window.open(
-            event.googleLink,
-            "_blank",
-            "noopener,noreferrer"
-          );
-        }
-        return;
-      }
+ 
 const data = await storyRepo.saveEvent({
   event: {
     ...event,
     googleCalendarId: gid,
   },
 });
-onEventSaved?.();
+
 
 showAlert({
   message: "Saved in your Events",
@@ -295,17 +280,9 @@ showAlert({
 if (data?.story?.id) {
   router.push(Paths.page.createRoute(data.story.id));
 }
-      // showAlert({
-      //   message: "Saved in your Events",
-      //   type: AlertType.success,
-      // });
 
-      // if (data?.story?.id) {
-      //   router.push(
-      //     Paths.page.createRoute(data.story.id)
-      //   );
-      // }
     } catch (err) {
+      console.log(err)
       if (event.googleLink) {
         window.open(
           event.googleLink,

@@ -219,7 +219,7 @@ const tabs = [
     <IonContent scrollY={true} fullscreen={true}>
       <ErrorBoundary>
    
-            <main className={[styles.pageShell.base,styles.pageShell.topMargin,styles.pageShell.scroll," pb-4 mb-4"].join(" ")}>
+            <main className={[styles.pageShell.base,styles.pageShell.scroll," pb-4 mb-4"].join(" ")}>
              <div className={""}>
 <section
 

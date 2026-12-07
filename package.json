@@ -14,7 +14,8 @@
     "fireTest": "npm run build && firebase hosting:channel:deploy michael-que",
     "build": "npx vite build",
     "run-ios": "npx vite build --mode main && npx cap sync ios && npx cap open ios",
-    "run-and": "npx vite build --mode main && npx cap sync android && npx cap run android"
+    "run-and": "npx vite build --mode main && npx cap sync android && npx cap run android",
+    "push": "git push origin HEAD &&  git push origin HEAD:lovable && git push origin HEAD:main"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^8.5.2",
