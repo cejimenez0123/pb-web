@@ -22,8 +22,8 @@ import { IonReactRouter } from "@ionic/react-router";
 import {
   Redirect,
   Route,
-  useHistory,
-  // useLocation,
+
+
 } from "react-router-dom";
 
 import { LoadScript } from "@react-google-maps/api";
@@ -95,8 +95,9 @@ import AppNavigationChrome from "./components/AppNavigationChrome.jsx";
 import useTermsAcceptance from "./core/useTermsAcceptance.jsx";
 import ContentHubContainer from "./container/ContentHubContainer.jsx";
 import styles from "./styles/style.js";
-import usePushNotificationListener from "./domain/usecases/usePushNotificationListener.jsx";
+
 import AddItemToCollectionContainer from "./container/collection/AddItemToCollectioncontainer.jsx";
+import PushNotificationHandler from "./core/PushNotificationHandler.jsx";
 
 const GOOGLE_MAPS_LIBRARIES = ["places"];
 
@@ -111,74 +112,7 @@ function LoadingPlaceholder() {
     </IonContent>
   );
 }
-function PushNotificationHandler() {
-  usePushNotificationListener();
 
-  const isNative = Capacitor.isNativePlatform();
-  const history = useHistory();
-
-  const pendingRouteRef = useRef(null);
-  const appReadyRef = useRef(false);
-  const flushingRef = useRef(false);
-
-  const flushRoute = useCallback(async () => {
-    if (!isNative) return;
-    if (flushingRef.current) return;
-    if (!appReadyRef.current) return;
-    if (!pendingRouteRef.current) return;
-
-    flushingRef.current = true;
-
-    try {
-      const route = pendingRouteRef.current;
-
-      const { value: token } = await Preferences.get({
-        key: "token",
-      });
-
-      const hasValidToken =
-        token &&
-        token !== "undefined" &&
-        token !== "null";
-
-      if (!hasValidToken || !route) {
-        return;
-      }
-
-      pendingRouteRef.current = null;
-
-      history.push(route);
-    } catch (error) {
-      console.error(
-        "Failed to navigate from a push notification:",
-        error
-      );
-    } finally {
-      flushingRef.current = false;
-    }
-  }, [isNative, history]);
-
-  useEffect(() => {
-    if (!isNative) return undefined;
-
-    let active = true;
-    let listenerHandle = null;
-
-    const onAction = (action) => {
-      const route =
-        action?.notification?.data?.route?.trim() || null;
-
-      if (!route) return;
-
-      pendingRouteRef.current = route;
-      flushRoute();
-    };
-
-    // ...rest stays the same
-  }, [flushRoute, isNative]);
-
-  return null;
-}
 
 
 function App(props) {
@@ -449,7 +383,7 @@ function RootRoute() {
     currentProfile={currentProfile}
   />
               <div className="relative flex-1">
-                <PushNotificationHandler/>
+                <PushNotificationHandler />
                 <Dialog
                   dialog={dialog}
                   presentingElement={presentingEl}

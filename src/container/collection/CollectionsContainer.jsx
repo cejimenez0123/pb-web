@@ -10,7 +10,7 @@ import {
   useSelector,
 } from "react-redux";
 
-import { useHistory } from "react-router-dom";
+
 
 import {
   getMyCollections,
@@ -34,7 +34,7 @@ const EYEBROW =
 
 export default function CollectionsContainer() {
   const dispatch = useDispatch();
-  const history = useHistory();
+
 const router = useIonRouter()
   const currentProfile = useSelector(
     (state) => state.users.currentProfile
@@ -308,7 +308,7 @@ router.push(
               onClick={() => {
                 if (Paths?.write?.path) {
            
-                  history.push(
+                  router.push(
                     Paths.write.path
                   );
                 }

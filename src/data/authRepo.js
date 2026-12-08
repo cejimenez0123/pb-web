@@ -1,18 +1,14 @@
 import axios from "axios"
 import Enviroment from "../core/Enviroment"
 import {Preferences} from  "@capacitor/preferences"
+import { Capacitor } from "@capacitor/core";
+import getAuthHeaders from "../core/getAuthHeaders";
 
 class AuthRepo{
-     async getAuthHeaders() {
-    const { value} = await Preferences.get({ key: "token" });
-    return {
-      ...this.headers,
-      Authorization: `Bearer ${value}`,
-    };
-  }
+
 
 async acceptTerms({ version }) {
-    const headers = await this.getAuthHeaders();
+    const headers = getAuthHeaders();
     const res = await axios.post(
         Enviroment.url + "/auth/accept-terms",
         { version },
@@ -135,7 +131,7 @@ async startSession({ uId, email, password, identityToken, idToken }) {
         return res.data
     }
     async reportContent({ contentType, contentId, reportedProfileId, reason }) {
-  const headers = await this.getAuthHeaders();
+  const headers = getAuthHeaders();
   const res = await axios.post(
     Enviroment.url + "/auth/reports",
     { contentType, contentId, reportedProfileId, reason },
@@ -145,7 +141,7 @@ async startSession({ uId, email, password, identityToken, idToken }) {
 }
 
 async blockProfile({ blockedProfileId, reason }) {
-  const headers = await this.getAuthHeaders();
+  const headers = getAuthHeaders();
   const res = await axios.post(
     Enviroment.url + "/auth/blocks",
     { blockedProfileId, reason },
@@ -174,7 +170,7 @@ async resendProfileSetup({ email }) {
   }
 }
 async referral({ email, name }) {
-  const headers = await this.getAuthHeaders();
+  const headers = getAuthHeaders();
 
   const res = await axios.post(
     Enviroment.url + "/auth/invite",
@@ -186,7 +182,7 @@ async referral({ email, name }) {
 }
 
 async generateReferral() {
-  const headers = await this.getAuthHeaders();
+  const headers = getAuthHeaders();
 
   const res = await axios.post(
     Enviroment.url + "/auth/generate-referral",
@@ -205,17 +201,24 @@ async useReferral(params) {
 
   return res.data;
 }
-async associateDeviceToken({ token }) {
-  const headers = await this.getAuthHeaders();
+async associateDeviceToken({ token, previousToken = null }) {
+  const headers = await getAuthHeaders();
 
   const res = await axios.post(
     Enviroment.url + "/profile/device-token/associate",
-    { token },
+    {
+      token,
+      previousToken,
+      platform: Capacitor.getPlatform(),
+    },
     { headers }
   );
 
   return res.data;
 }
+
+
+
     }
 
 export default new AuthRepo()

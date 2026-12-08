@@ -17,6 +17,7 @@ import { useDialog } from "../../domain/usecases/useDialog.jsx";
 import useTermsAcceptance from "../../core/useTermsAcceptance.jsx";
 import styles from "../../styles/style.js";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
+import usePushNotificationListener from "../../domain/usecases/usePushNotificationListener.jsx";
 
 export default function LogInContainer(props) {
   const { showAlert, closeAlert, showPrompt } = useAlert();
@@ -77,37 +78,13 @@ const handleProfileSetupDialog = () => {
     onClose: closeDialog,
   });
 };
+
   const isNative = Capacitor.isNativePlatform();
   const platform = Capacitor.getPlatform();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const showSettingsInstructions = useCallback(async () => {
-    const isIOS = platform === "ios";
-
-    const steps = isIOS
-      ? [
-          "Open your device's Settings.",
-          "Find Plumbum under Apps (or search for Plumbum).",
-          "Tap Notifications.",
-          "Turn on Allow Notifications."
-        ]
-      : [
-          "Open your device's Settings.",
-          "Go to Apps and select Plumbum.",
-          "Tap Notifications.",
-          "Turn on Allow notifications."
-        ];
-
-    await presentAlert({
-      header: "Enable Plumbum Notifications",
-      message:
-        "Your device is currently preventing Plumbum from requesting notification permission. You can enable notifications anytime by following these steps:\n\n" +
-        steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
-      buttons: ["Got it"]
-    });
-  }, [platform, presentAlert]);
 
   const handleAuthError = (err) => {
     const message =
@@ -133,43 +110,23 @@ const handleProfileSetupDialog = () => {
     }
   };
   
-    const requestPushPermission = useCallback(
-    async ({ showInstructions = true } = {}) => {
-      if (!isNative) return false;
+const {
+  requestPushPermission,
+  associateCurrentDevice
+} = usePushNotificationListener();
 
-      try {
-        let permission = await FirebaseMessaging.checkPermissions();
+const syncDeviceNotifications = async () => {
+  if (!isNative) return;
 
-        if (permission.receive === "granted") {
-          await FirebaseMessaging.register();
-          return true;
-        }
+  const granted = await requestPushPermission({
+    showInstructions: false
+  });
 
-        if (
-          permission.receive === "prompt" ||
-          permission.receive === "prompt-with-rationale"
-        ) {
-          permission = await FirebaseMessaging.requestPermissions();
-        }
+  if (granted) {
+    await associateCurrentDevice({ force: true });
+  }
+};
 
-        if (permission.receive !== "granted") {
-          if (showInstructions) {
-            await showSettingsInstructions();
-          }
-
-          return false;
-        }
-
-        await FirebaseMessaging.register();
-
-        return true;
-      } catch (error) {
-        console.error("Failed to request push permission:", error);
-        return false;
-      }
-    },
-    [isNative, showSettingsInstructions]
-  );
  const handleLogIn = () => {
     if (email.length > 3 && password.length) {
       setPending(true);
@@ -183,12 +140,15 @@ const handleProfileSetupDialog = () => {
       ).then((res) => {
         checkResult(
           res,
-          (payload) => {
+     async (payload) => {
             if (payload?.profile?.id) {
-              requestPushPermission()
+        
+           await syncDeviceNotifications();
               if (!payload?.termsCurrent) {
-                promptTermsAcceptance(() =>
-                  router.push(Paths.home, "forward")
+                promptTermsAcceptance(() =>{
+               
+                  
+                  router.push(Paths.home, "forward")}
                 );
               } else {
                 router.push(Paths.home, "forward");
@@ -245,8 +205,9 @@ const handleProfileSetupDialog = () => {
     ).then((res) => {
       checkResult(
         res,
-        (payload) => {
+ async (payload) => {
           if (payload?.profile?.id) {
+          await syncDeviceNotifications();
             if (!payload?.termsCurrent) {
               promptTermsAcceptance(() =>
                 router.push(Paths.home, "forward")

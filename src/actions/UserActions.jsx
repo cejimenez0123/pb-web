@@ -9,18 +9,38 @@ async function associateCurrentDevice() {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
-    const { value: deviceToken } = await Preferences.get({
+    const permission = await FirebaseMessaging.checkPermissions();
+
+    if (permission.receive !== "granted") return;
+
+    await FirebaseMessaging.register();
+
+    const { token } = await FirebaseMessaging.getToken();
+
+    if (!token) return;
+
+    const { value: previousToken } = await Preferences.get({
       key: "deviceToken",
     });
 
-    if (!deviceToken) return;
+    await authRepo.associateDeviceToken({
+      token,
+      previousToken:
+        previousToken && previousToken !== token
+          ? previousToken
+          : null,
+    });
 
-    await authRepo.associateDeviceToken({ token: deviceToken });
+    await Preferences.set({
+      key: "deviceToken",
+      value: token,
+    });
   } catch (error) {
     // Device association should never prevent a successful login.
     console.error("DEVICE_ASSOCIATION_ERROR:", error);
   }
 }
+
 
 const logIn = createAsyncThunk(
   "users/logIn",

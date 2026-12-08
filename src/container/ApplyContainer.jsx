@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import { useIonRouter } from "@ionic/react";
 import Paths from "../core/paths";
 import styles from "../styles/style";
+import usePushNotificationListener from "../domain/usecases/usePushNotificationListener";
 
 /* =========================================================
    ONBOARDING STYLES
@@ -975,7 +976,21 @@ export default function ApplyContainer() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+const {
+  requestPushPermission,
+associateCurrentDevice
+} = usePushNotificationListener();
+const syncDeviceNotifications = async () => {
+  if (!isNative) return;
 
+  const granted = await requestPushPermission({
+    showInstructions: false
+  });
+
+  if (granted) {
+    await associateCurrentDevice({ force: true });
+  }
+};
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -1060,12 +1075,18 @@ export default function ApplyContainer() {
         email: payload.email?.trim().toLowerCase(),
       });
 
-      await Preferences.set({
-        key: "hasSeenOnboarding",
-        value: "true",
-      });
+     await Preferences.set({
+  key: "hasSeenOnboarding",
+  value: "true",
+});
 
-      setUser(data?.user ?? data);
+syncDeviceNotifications().then(()=>{
+  
+})
+
+setUser(data?.user ?? data);
+     
+
     } catch (err) {
       console.error("APPLICATION SUBMISSION ERROR:", err);
 

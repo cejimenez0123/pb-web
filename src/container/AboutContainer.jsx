@@ -229,7 +229,7 @@ export default function AboutContainer() {
         </section>
 
         {/* FOOTER */}
-        <div className="pt-8 sm:pt-12">
+        <div className="pt-8 justify-center flex flex-row sm:pt-12">
           <AboutLegalFooter />
         </div>
       </main>
@@ -265,7 +265,7 @@ function AboutLegalFooter() {
   return (
     <footer className="
       mt-12 border-t
-      w-[100%] max-w-3xl mx-auto
+       max-w-3xl mx-auto
       flex flex-col
       dark:text-plumb-darkText
       border-current/15

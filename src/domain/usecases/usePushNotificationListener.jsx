@@ -3,11 +3,11 @@ import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { useIonAlert } from "@ionic/react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
 
 import { addNotification } from "../../actions/ProfileActions";
-import Environment from "../../core/Enviroment";
+import authRepo from "../../data/authRepo";
 
 const DEVICE_TOKEN_KEY = "deviceToken";
 const RATIONALE_SHOWN_KEY = "pushPermissionRationaleShown";
@@ -19,10 +19,11 @@ export default function usePushNotificationListener() {
   const isNative = Capacitor.isNativePlatform();
   const platform = Capacitor.getPlatform();
 
-  const showSettingsInstructions = useCallback(async () => {
-    const isIOS = platform === "ios";
+  const lastAssociatedToken = useRef(null);
+  const associationPromise = useRef(null);
 
-    const steps = isIOS
+  const showSettingsInstructions = useCallback(async () => {
+    const steps = platform === "ios"
       ? [
           "Open your device's Settings.",
           "Find Plumbum under Apps (or search for Plumbum).",
@@ -46,16 +47,11 @@ export default function usePushNotificationListener() {
   }, [platform, presentAlert]);
 
   const requestPushPermission = useCallback(
-    async ({ showInstructions = true } = {}) => {
+    async ({ showInstructions = false } = {}) => {
       if (!isNative) return false;
 
       try {
         let permission = await FirebaseMessaging.checkPermissions();
-
-        if (permission.receive === "granted") {
-          await FirebaseMessaging.register();
-          return true;
-        }
 
         if (
           permission.receive === "prompt" ||
@@ -73,7 +69,6 @@ export default function usePushNotificationListener() {
         }
 
         await FirebaseMessaging.register();
-
         return true;
       } catch (error) {
         console.error("Failed to request push permission:", error);
@@ -83,6 +78,62 @@ export default function usePushNotificationListener() {
     [isNative, showSettingsInstructions]
   );
 
+  // Associate the current Firebase token with the authenticated profile.
+  // force=true is used after login, even when the token hasn't changed.
+  const associateCurrentDevice = useCallback(
+    async ({ force = true } = {}) => {
+      if (!isNative) return false;
+
+      if (associationPromise.current) {
+        return associationPromise.current;
+      }
+
+      const operation = (async () => {
+        try {
+          const permission = await FirebaseMessaging.checkPermissions();
+
+          if (permission.receive !== "granted") return false;
+
+          await FirebaseMessaging.register();
+
+          const result = await FirebaseMessaging.getToken();
+          const token = result?.token;
+
+          if (!token) return false;
+
+          await Preferences.set({
+            key: DEVICE_TOKEN_KEY,
+            value: token
+          });
+
+          if (!force && lastAssociatedToken.current === token) {
+            return true;
+          }
+
+          await authRepo.associateDeviceToken({ token });
+
+          lastAssociatedToken.current = token;
+
+          return true;
+        } catch (error) {
+          console.error(
+            "Failed to associate device token:",
+            error
+          );
+
+          return false;
+        } finally {
+          associationPromise.current = null;
+        }
+      })();
+
+      associationPromise.current = operation;
+
+      return operation;
+    },
+    [isNative]
+  );
+
   const showPermissionExplanation = useCallback(async () => {
     const { value: alreadyShown } = await Preferences.get({
       key: RATIONALE_SHOWN_KEY
@@ -90,11 +141,10 @@ export default function usePushNotificationListener() {
 
     if (alreadyShown === "true") return;
 
-    // Double-check native permission before presenting.
     const permission = await FirebaseMessaging.checkPermissions();
 
     if (permission.receive === "granted") {
-      await FirebaseMessaging.register();
+      await associateCurrentDevice();
       return;
     }
 
@@ -122,14 +172,22 @@ export default function usePushNotificationListener() {
               value: "true"
             });
 
-            await requestPushPermission({
-              showInstructions: true
+            const granted = await requestPushPermission({
+              // showInstructions: true
             });
+
+            if (granted) {
+              await associateCurrentDevice();
+            }
           }
         }
       ]
     });
-  }, [presentAlert, requestPushPermission]);
+  }, [
+    associateCurrentDevice,
+    presentAlert,
+    requestPushPermission
+  ]);
 
   useEffect(() => {
     if (!isNative) return undefined;
@@ -137,74 +195,33 @@ export default function usePushNotificationListener() {
     let isActive = true;
     let receivedListenerHandle = null;
     let tokenListenerHandle = null;
-    let lastSavedToken = null;
-
-    async function saveDeviceToken(token) {
-      if (!token || !isActive || token === lastSavedToken) return;
-
-      try {
-        await Preferences.set({
-          key: DEVICE_TOKEN_KEY,
-          value: token
-        });
-
-        const { value: authToken } = await Preferences.get({
-          key: "token"
-        });
-
-        const headers = {
-          "Content-Type": "application/json"
-        };
-
-        if (
-          authToken &&
-          authToken !== "undefined" &&
-          authToken !== "null"
-        ) {
-          headers.Authorization = `Bearer ${authToken}`;
-        }
-
-        const response = await fetch(
-          `${Environment.url}/profile/device-token`,
-          {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              token,
-              platform
-            })
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            `Device token registration failed: ${response.status}`
-          );
-        }
-
-        lastSavedToken = token;
-      } catch (error) {
-        console.error("Failed to save device token:", error);
-      }
-    }
-
-    async function registerAndSaveToken() {
-      await FirebaseMessaging.register();
-
-      const { token } = await FirebaseMessaging.getToken();
-
-      if (isActive) {
-        await saveDeviceToken(token);
-      }
-    }
 
     async function setup() {
       try {
         tokenListenerHandle = await FirebaseMessaging.addListener(
           "tokenReceived",
-          (event) => {
-            if (isActive) {
-              saveDeviceToken(event.token);
+          async (event) => {
+            if (!isActive || !event?.token) return;
+
+            await Preferences.set({
+              key: DEVICE_TOKEN_KEY,
+              value: event.token
+            });
+
+            // A new token must be associated with the current account.
+            try {
+              await authRepo.associateDeviceToken({
+                token: event.token
+              });
+
+              lastAssociatedToken.current = event.token;
+            } catch (error) {
+              // Login will retry association if authentication
+              // was not available when this event occurred.
+              console.error(
+                "Token refresh association failed:",
+                error
+              );
             }
           }
         );
@@ -232,48 +249,30 @@ export default function usePushNotificationListener() {
 
         if (!isActive) return;
 
-        // Already authorized: register and save token.
-        // Never show the rationale in this branch.
         if (permission.receive === "granted") {
-          await registerAndSaveToken();
+          await associateCurrentDevice();
           return;
         }
 
-        // First launch: native permission prompt.
         if (
           permission.receive === "prompt" ||
           permission.receive === "prompt-with-rationale"
         ) {
           const granted = await requestPushPermission({
-            showInstructions: false
+            // showInstructions: false
           });
 
           if (!isActive) return;
 
           if (granted) {
-            await registerAndSaveToken();
+            await associateCurrentDevice();
             return;
           }
-
-          // Recheck before showing the explanation.
-          const updatedPermission =
-            await FirebaseMessaging.checkPermissions();
-
-          if (!isActive) return;
-
-          if (updatedPermission.receive === "granted") {
-            await registerAndSaveToken();
-            return;
-          }
-
-          await showPermissionExplanation();
-          return;
         }
 
-        // Previously denied: only show the explanation
-        // if permission is still denied and rationale is unseen.
-        await showPermissionExplanation();
-
+        if (isActive) {
+          await showPermissionExplanation();
+        }
       } catch (error) {
         console.error("Push notification setup failed:", error);
       }
@@ -290,12 +289,13 @@ export default function usePushNotificationListener() {
   }, [
     dispatch,
     isNative,
-    platform,
+    associateCurrentDevice,
     requestPushPermission,
     showPermissionExplanation
   ]);
 
   return {
-    requestPushPermission
+    requestPushPermission,
+    associateCurrentDevice
   };
 }
