@@ -87,7 +87,7 @@ const handleAdd = async () => {
         })
       );
 
-      checkResult(
+   await   checkResult(
         result,
         (payload) => {
           // The API returns the child collection.
@@ -130,7 +130,7 @@ setFound(newLink || null);
       })
     );
 
-    checkResult(
+      await   checkResult(
       result,
       (payload) => {
         // Find the StoryToCollection relationship,
@@ -193,7 +193,7 @@ setFound(newLink || null);
           })
         );
 
-    checkResult(
+   await checkResult(
       result,
       () => {
         setFound(null);

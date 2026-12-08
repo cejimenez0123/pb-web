@@ -15,8 +15,8 @@ export default function usePersistentMyStoriesCache(fetchData) {
 
   
     useEffect(() => {
-      fetchData().then((res) => {
-        checkResult(res,payload=>{
+      fetchData().then(async (res) => {
+       await checkResult(res,payload=>{
             if(payload.pageList){
             const {pageList} =payload
 

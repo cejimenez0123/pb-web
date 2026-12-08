@@ -1,29 +1,29 @@
 
-function checkResult(result, fn, err = (err) => {}) {
+async function checkResult(result, fn, err = () => {}) {
   if (result && result.error == null) {
     const { payload } = result;
+
     if (payload && payload.error == null) {
-      fn(payload);
-    } else {
-      if (payload != null) {
-        err(payload.error);
-      } else {
-        fn({});
-      }
+      return await fn(payload);
     }
-  } else {
-    if (result != null) {
-      // rejectWithValue puts your payload in result.payload
-      // result.error is Redux's generic serialized error
-      // prefer result.payload if it has status or message, else fall back to result.error
-      const rejected = result.payload?.status || result.payload?.message
+
+    if (payload != null) {
+      return await err(payload.error || payload);
+    }
+
+    return await fn({});
+  }
+
+  if (result != null) {
+    const rejected =
+      result.payload?.status || result.payload?.message
         ? result.payload
         : result.error;
-      err(rejected);
-    } else {
-      err(new Error("Check result error"));
-    }
+
+    return await err(rejected);
   }
+
+  return await err(new Error("Check result error"));
 }
 
 export default checkResult;

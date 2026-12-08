@@ -22,7 +22,7 @@ const CARD_SETTINGS = {
   outerPadding: 38,
   innerPaddingTop: 20,
   innerPaddingX: 20,
-  innerPaddingBottom: 23,
+  innerPaddingBottom: 14,
 
   // Branding
   headerBottomGap: 20,
@@ -41,7 +41,7 @@ const CARD_SETTINGS = {
 
   // Story preview
   previewMaxLength: 700,
-  previewFontSize: 28,
+  previewFontSize: 30,
   previewLineHeight: 1.5,
   previewTopGap: 20,
   previewParagraphGap: 12,

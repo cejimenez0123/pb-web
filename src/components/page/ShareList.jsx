@@ -361,7 +361,7 @@ const [qrCodeError, setQrCodeError] = useState(false);
           deleteStoryFromCollection({ stId })
         );
 
-        checkResult(
+       await checkResult(
           result,
           () => {
             setSavedOverride(false);
@@ -400,7 +400,7 @@ const [qrCodeError, setQrCodeError] = useState(false);
           })
         );
 
-        checkResult(
+     await checkResult(
           result,
           (payload) => {
             const addedLink = findStoryLinkInResponse(

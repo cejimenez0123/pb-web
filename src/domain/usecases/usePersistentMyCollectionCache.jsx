@@ -18,8 +18,8 @@ export default function usePersistentMyCollectionCache(fetchData) {
   
     useEffect(() => {
 
-      fetchData().then((res) => {
-        checkResult(res,payload=>{
+      fetchData().then(async(res) => {
+       await checkResult(res,payload=>{
        
             dispatch(setCollections({collections:payload.collections}))
             setCols(payload.collections);

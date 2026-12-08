@@ -39,7 +39,7 @@
 	<string>Plumbum uses your location to help you discover nearby events, creative communities, and local opportunities.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Plumbum uses your location to help you discover nearby events, creative communities, and local opportunities.</string>
-	<key>R</key>
+	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Plumbum accesses your photo library so you can add photos to your profile, stories, and creative contributions.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Plumbum accesses your photo library so you can add photos to your profile, stories, and creative contributions.</string>

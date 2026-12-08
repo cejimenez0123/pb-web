@@ -216,7 +216,7 @@ useIonViewWillEnter(() => {
         return;
       }
 
-      checkResult(
+     await checkResult(
         result,
         (payload) => {
           if (!payload?.collection) {
@@ -267,71 +267,7 @@ useIonViewWillLeave(() => {
   // Invalidates any outstanding request.
   requestRef.current += 1;
 });
-  // useEffect(() => {
-  //   if (!id) {
-  //     setLoading(false);
-  //     return;
-  //   }
 
-  //   let cancelled = false;
-
-  //   const loadCollection = async () => {
-  //     setLoading(true);
-
-  //     try {
-  //       const result = await dispatch(
-  //         fetchCollectionProtected({ id })
-  //       );
-
-  //       if (cancelled) return;
-
-  //       checkResult(
-  //         result,
-  //         (payload) => {
-  //           if (!payload?.collection) {
-  //             showAlert({
-  //               message: "Unable to find this room.",
-  //               type: AlertType.error,
-  //             });
-  //           }
-
-  //           setLoading(false);
-  //         },
-  //         (error) => {
-  //           setLoading(false);
-
-  //           showAlert({
-  //             message:
-  //               error?.message ||
-  //               "Unable to load this room.",
-  //             type: AlertType.error,
-  //           });
-  //         }
-  //       );
-  //     } catch (error) {
-  //       if (cancelled) return;
-
-  //       setLoading(false);
-
-  //       showAlert({
-  //         message:
-  //           error?.message ||
-  //           "Unable to load this room.",
-  //         type: AlertType.error,
-  //       });
-  //     }
-  //   };
-
-  //   loadCollection();
-
-  //   return () => {
-  //     cancelled = true;
-  //   };
-  // }, [id, dispatch]);
-
-  // =======================================================
-  // HYDRATE EDITING STATE
-  // =======================================================
 const isDesktop = useMediaQuery({
   query: "(min-width: 1200px)",
 });
@@ -539,7 +475,7 @@ const isDesktop = useMediaQuery({
         })
       );
 
-      checkResult(
+      await checkResult(
         result,
         (payload) => {
           if (payload?.collection) {
@@ -636,7 +572,7 @@ const isDesktop = useMediaQuery({
         })
       );
 
-      checkResult(
+      await checkResult(
         result,
         (payload) => {
           if (payload?.collection) {
@@ -725,7 +661,7 @@ const isNative = Capacitor.isNativePlatform()
             deleteCollection({ id })
           );
 
-          checkResult(
+       await checkResult(
             result,
             () => {
               dispatch(

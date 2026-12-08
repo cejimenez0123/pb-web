@@ -157,7 +157,6 @@ export default function HashtagContainer() {
       pagesInView.filter(Boolean),
     [pagesInView]
   );
-console.log("sTORIES:"+stories.length)
 
   // -------------------------------------------------------
   // Scroll / responsive behavior
@@ -206,7 +205,7 @@ console.log("sTORIES:"+stories.length)
 
         if (cancelled) return;
 
-        checkResult(
+      await  checkResult(
           result,
           (payload) => {
             if (cancelled) return;
@@ -360,7 +359,7 @@ console.log("sTORIES:"+stories.length)
           })
         );
 
-        checkResult(
+     await   checkResult(
           result,
           () => {
             setFollowing(false);
@@ -381,7 +380,7 @@ console.log("sTORIES:"+stories.length)
           })
         );
 
-        checkResult(
+       await checkResult(
           result,
           () => {
             setFollowing(true);
@@ -629,7 +628,7 @@ const margin = `
 <div className="flex flex-col mt-4 gap-2">
  {stories.length > 0 ? (
   stories.map((story, i) => {
-    console.log("blow"+story.title)
+
    return <DashboardItem
       key={story.id}
       item={story}

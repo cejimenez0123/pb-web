@@ -128,8 +128,8 @@ const { canSee, canAdd, canEdit } = useMemo(
     setPending(true);
     setErrorStatus(null);
     try {
-      dispatch(getStory({ id })).then((res) => {
-        checkResult(
+      dispatch(getStory({ id })).then( async (res) => {
+       await checkResult(
           res,
           (payload) => {
             if (payload?.story) {

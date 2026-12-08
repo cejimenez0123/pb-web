@@ -107,8 +107,8 @@ const [feedback,setFeedback]=useState()
 openDialog({disagree:()=>resetDialog(),agreeText:"Get Feedback",agree:()=>{
   resetDialog()
     const params = { ...item, description:feedback, page: item, id: item.id, needsFeedback: true };
-        dispatch(updateStory(params)).then(res => {
-          checkResult(res, payload => {
+        dispatch(updateStory(params)).then(async res => {
+         await checkResult(res, payload => {
     
             if (payload.story) router.push(Paths.workshop.createRoute(payload.story.id,"foward"));
           });
@@ -121,8 +121,8 @@ handleChange={e=>setFeedback(e)}
 handleFeedback={(item)=>{
   resetDialog()
     const params = { ...item, description:feedback, page: item, id: item.id, needsFeedback: true };
-        dispatch(updateStory(params)).then(res => {
-          checkResult(res, payload => {
+        dispatch(updateStory(params)).then(async res => {
+     await     checkResult(res, payload => {
     
             if (payload.story) router.push(Paths.workshop.createRoute(payload.story.id,"foward"));
           });

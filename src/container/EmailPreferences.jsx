@@ -39,8 +39,8 @@ export default function EmailPreferences() {
   },[searchParams])
 
   const save=()=>{
-      dispatch(updateSubscription({token,frequency:new Number(selectRef.current.value)})).then(res=>{
-        checkResult(res,payload=>{
+      dispatch(updateSubscription({token,frequency:new Number(selectRef.current.value)})).then(async res=>{
+      await  checkResult(res,payload=>{
 showAlert({ message: payload.message, type: AlertType.success })
         },err=>{
       
@@ -53,8 +53,8 @@ showAlert({ message: err.message, type: AlertType.error })
       })
   }
   const unsubscribe=()=>{
-    dispatch(updateSubscription({token,frequency:0})).then(res=>{
-      checkResult(res,payload=>{
+    dispatch(updateSubscription({token,frequency:0})).then(async res=>{
+     await checkResult(res,payload=>{
         let pars = new URLSearchParams({unsubscribe:"true",token})
         router.push("/subscribe?"+pars.toString())
       },err=>{

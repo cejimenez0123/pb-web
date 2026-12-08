@@ -20,7 +20,7 @@ function useProfileDependentEffects(currentProfile, isGlobal) {
   const fetchPrompts = async () => {
     try {
       const res = await dispatch(getPrompts());
-      checkResult(res, ({ prompts }) => {
+    await  checkResult(res, ({ prompts }) => {
    
         const sorted = [...prompts].sort((a,b)=>new Date(b.updated)-new Date(a.updated));
         setResults(prev => ({ ...prev, prompts: sorted }));
@@ -31,7 +31,7 @@ function useProfileDependentEffects(currentProfile, isGlobal) {
   const fetchStories = async () => {
     try {
       const res = await dispatch(fetchRecommendedStories());
-      checkResult(res, ({ stories }) => setResults(prev => ({ ...prev, stories })));
+    await  checkResult(res, ({ stories }) => setResults(prev => ({ ...prev, stories })));
     } catch (err) { console.error("Failed fetching stories:", err); }
   };
 
@@ -44,7 +44,7 @@ function useProfileDependentEffects(currentProfile, isGlobal) {
         radius: 50,
         global: isGlobal
       }));
-      checkResult(res, (payload) => {
+     await checkResult(res, (payload) => {
        
         const {groups}=payload
         const sorted = [...groups].sort((a,b)=>new Date(b.updated)-new Date(a.updated));

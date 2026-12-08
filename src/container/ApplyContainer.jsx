@@ -976,21 +976,7 @@ export default function ApplyContainer() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-const {
-  requestPushPermission,
-associateCurrentDevice
-} = usePushNotificationListener();
-const syncDeviceNotifications = async () => {
-  if (!isNative) return;
 
-  const granted = await requestPushPermission({
-    showInstructions: false
-  });
-
-  if (granted) {
-    await associateCurrentDevice({ force: true });
-  }
-};
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -1080,9 +1066,6 @@ const syncDeviceNotifications = async () => {
   value: "true",
 });
 
-syncDeviceNotifications().then(()=>{
-  
-})
 
 setUser(data?.user ?? data);
      

@@ -295,7 +295,7 @@ export default function AddItemToCollectionContainer() {
           throw new Error(`Unable to load ${itemType}.`);
         }
 
-        checkResult(
+         await checkResult(
           result,
           (payload) => {
             if (cancelled) return;

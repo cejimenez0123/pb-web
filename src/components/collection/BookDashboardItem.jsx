@@ -123,8 +123,8 @@ function BookDashboardItem({ book }) {
         list: [book.id],
         profile: currentProfile,
       })
-    ).then((res) =>
-      checkResult(
+    ).then(async(res) =>
+     await checkResult(
         res,
         (payload) => {
           const marked =

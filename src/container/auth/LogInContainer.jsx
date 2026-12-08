@@ -1,44 +1,26 @@
-
-import {  useCallback, useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
 import "../../App.css";
-import {  logIn, resendProfileSetup } from "../../actions/UserActions";
-import { useDispatch, useSelector } from "react-redux";
+import { logIn, resendProfileSetup } from "../../actions/UserActions";
+import { useDispatch } from "react-redux";
 import Paths from "../../core/paths";
 import checkResult from "../../core/checkResult";
 import ForgotPasswordForm from "../../components/auth/ForgetPasswordForm";
-import { IonContent, useIonAlert, useIonRouter } from "@ionic/react";
+import { IonContent, useIonRouter } from "@ionic/react";
 import AppleSignInButton from "../../components/auth/AppleSignInButton";
 import GoogleLogin from "../../components/GoogleLogin";
 import { Capacitor } from "@capacitor/core";
 import { useDialog } from "../../domain/usecases/useDialog.jsx";
-
-import useTermsAcceptance from "../../core/useTermsAcceptance.jsx";
 import styles from "../../styles/style.js";
-import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import usePushNotificationListener from "../../domain/usecases/usePushNotificationListener.jsx";
-
 export default function LogInContainer(props) {
   const { showAlert, closeAlert, showPrompt } = useAlert();
-  const router = useIonRouter();
-const {currentProfile,}=useSelector(state=>state.users)
-  const [signingIn, setSigningIn] = useState(false);
-
-  useEffect(() => {
-    if (!currentProfile?.id || signingIn) return;
-
-    setTimeout(() => {
-      router.push(Paths.myProfile, "root");
-    }, 0);
-  }, [currentProfile, router, signingIn]);
 
   return (
     <IonContent className="page-content" fullscreen>
-      <div className={styles.pageShell.base+" px-4"}>
-        
+      <div className={styles.pageShell.base + " px-4"}>
         <LogInCard
-          setSigningIn={setSigningIn}
           setLogInError={(msg) =>
             showPrompt({
               message: msg,
@@ -53,46 +35,50 @@ const {currentProfile,}=useSelector(state=>state.users)
   );
 }
 
-function LogInCard({ setSigningIn, setLogInError }) {
+function LogInCard({ setLogInError }) {
   const dispatch = useDispatch();
   const router = useIonRouter();
-const promptTermsAcceptance = useTermsAcceptance();
+
   const { showAlert, closeAlert, showPrompt } = useAlert();
-  const [presentAlert] = useIonAlert();
+
   const {
     openDialog,
-  
     closeDialog,
     dialog,
   } = useDialog();
-const handleProfileSetupDialog = () => {
-  openDialog({
-    ...dialog,
-    isOpen: true,
-    title: "Finish creating your profile",
-    agree: null,
-    agreeText: null,
-    disagreeText: "Close",
-    breakpoint: 1,
-    text: <ProfileSetupForm onClose={closeDialog} />,
-    onClose: closeDialog,
-  });
-};
 
   const isNative = Capacitor.isNativePlatform();
-  const platform = Capacitor.getPlatform();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  const loginInProgress = useRef(false);
+
+  const { getDeviceTokenForLogin} = usePushNotificationListener();
+
+  const handleProfileSetupDialog = () => {
+    openDialog({
+      ...dialog,
+      isOpen: true,
+      title: "Finish creating your profile",
+      agree: null,
+      agreeText: null,
+      disagreeText: "Close",
+      breakpoint: 1,
+      text: <ProfileSetupForm onClose={closeDialog} />,
+      onClose: closeDialog,
+    });
+  };
+
   const handleAuthError = (err) => {
     const message =
-      err?.data?.message || err?.message || "Unknown error";
-
-    const isNoAccount = err?.status === 404;
-
-    if (isNoAccount) {
+      err?.data?.message ||
+      err?.message ||
+      "Unknown error";
+console.log(message)
+    if (err?.status === 404) {
       showPrompt({
         message: "No account found. Have you applied to Plumbum?",
         type: AlertType.prompt,
@@ -102,81 +88,85 @@ const handleProfileSetupDialog = () => {
         },
         agreeText: "Apply Now",
       });
-    } else {
-      showAlert({
-        message,
-        type: AlertType.error,
-      });
+      return;
     }
+
+    showAlert({
+      message,
+      type: AlertType.error,
+    });
   };
-  
-const {
-  requestPushPermission,
-  associateCurrentDevice
-} = usePushNotificationListener();
 
-const syncDeviceNotifications = async () => {
-  if (!isNative) return;
+  // ONE successful-login handler for password, Google, and Apple.
+const handleLoginSuccess = async (result) => {
+  if (!result?.profile) {
+    handleAuthError({
+      message: "Your profile could not be loaded.",
+    });
+    return;
+  }
 
-  const granted = await requestPushPermission({
-    showInstructions: false
-  });
+  router.push(Paths.home, "forward");
+};
 
-  if (granted) {
-    await associateCurrentDevice({ force: true });
+  // MASTER LOGIN FUNCTION.
+  // Every login method must use this function.
+const authenticate = async (credentials) => {
+  if (loginInProgress.current) return;
+
+  loginInProgress.current = true;
+  setPending(true);
+
+  try {
+    // Get the Firebase token BEFORE login.
+    const { deviceToken, platform } =
+      await getDeviceTokenForLogin();
+
+    const result = await dispatch(
+      logIn({
+        ...credentials,
+        isNative,
+        deviceToken,
+        platform,
+      })
+    );
+
+    await checkResult(
+      result,
+      handleLoginSuccess,
+      handleAuthError
+    );
+  } catch (error) {
+    console.error(
+      "[LOGIN] Authentication failed:",
+      error
+    );
+
+    handleAuthError(error);
+  } finally {
+    loginInProgress.current = false;
+    setPending(false);
   }
 };
 
- const handleLogIn = () => {
-    if (email.length > 3 && password.length) {
-      setPending(true);
-
-      dispatch(
-        logIn({
-          email: email.toLowerCase(),
-          password,
-          isNative,
-        })
-      ).then((res) => {
-        checkResult(
-          res,
-     async (payload) => {
-            if (payload?.profile?.id) {
-        
-           await syncDeviceNotifications();
-              if (!payload?.termsCurrent) {
-                promptTermsAcceptance(() =>{
-               
-                  
-                  router.push(Paths.home, "forward")}
-                );
-              } else {
-                router.push(Paths.home, "forward");
-              }
-            } else {
-              showAlert({
-                message: "Error with Profile",
-                type: AlertType.error,
-              });
-            }
-          },
-          (err) => {
-            handleAuthError(err);
-            setPending(false);
-          }
-        );
-      });
-    } else {
-      setPending(false);
-
+  // EMAIL AND PASSWORD BUTTON.
+  const handleLogIn = async () => {
+    if (!email || email.length <= 3 || !password) {
       showAlert({
         message: "Values can't be empty",
         type: AlertType.error,
       });
+      return;
     }
+
+    await authenticate({
+      email: email.trim().toLowerCase(),
+      password,
+    });
   };
 
-  const dispatchLogin = ({
+  // APPLE AND GOOGLE SOCIAL LOGIN.
+  const dispatchLogin = async ({
     email,
     googleId,
     idToken,
@@ -187,53 +177,14 @@ const syncDeviceNotifications = async () => {
         message: "Login failed: missing credentials",
         type: AlertType.error,
       });
-
       return;
     }
 
-    setSigningIn(true);
-    setPending(true);
-
-    dispatch(
-      logIn({
-        email: email || null,
-        uId: googleId || null,
-        idToken: idToken || null,
-        provider,
-        isNative,
-      })
-    ).then((res) => {
-      checkResult(
-        res,
- async (payload) => {
-          if (payload?.profile?.id) {
-          await syncDeviceNotifications();
-            if (!payload?.termsCurrent) {
-              promptTermsAcceptance(() =>
-                router.push(Paths.home, "forward")
-              );
-            } else {
-              router.push(Paths.home, "forward");
-            }
-          } else {
-            showPrompt({
-              message:
-                "No profile found. Check email or apply",
-              type: AlertType.prompt,
-              agree: () => closeAlert(),
-              agreeText: "Understood",
-            });
-          }
-
-          setPending(false);
-          setSigningIn(false);
-        },
-        (err) => {
-          handleAuthError(err);
-          setPending(false);
-          setSigningIn(false);
-        }
-      );
+    await authenticate({
+      email: email?.trim().toLowerCase() || null,
+      uId: googleId || null,
+      idToken: idToken || null,
+      provider,
     });
   };
 
@@ -250,6 +201,7 @@ const syncDeviceNotifications = async () => {
       onClose: closeDialog,
     });
   };
+
 
   return (
     // <main className="w-full max-w-md mx-auto text-emerald-800">
@@ -432,6 +384,16 @@ const syncDeviceNotifications = async () => {
         <div className="space-y-3">
           <div className="w-full flex justify-center">
             <AppleSignInButton
+  onUserSignIn={({ idToken, email }) =>
+    dispatchLogin({
+      email,
+      googleId: null,
+      idToken,
+      provider: "apple",
+    })
+  }
+/>
+            {/* <AppleSignInButton
               onUserSignIn={({ idToken, email }) =>
                 dispatchLogin({
                   email,
@@ -440,11 +402,21 @@ const syncDeviceNotifications = async () => {
                   provider: "apple",
                 })
               }
-            />
+            /> */}
           </div>
 
           <div className="w-full flex justify-center">
             <GoogleLogin
+  onUserSignIn={({ email, googleId, idToken }) =>
+    dispatchLogin({
+      email,
+      googleId,
+      idToken,
+      provider: "google",
+    })
+  }
+/>
+            {/* <GoogleLogin
               onUserSignIn={({
                 email,
                 name,
@@ -458,7 +430,7 @@ const syncDeviceNotifications = async () => {
                   provider: "google",
                 })
               }
-            />
+            /> */}
           </div>
         </div>
 

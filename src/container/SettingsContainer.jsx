@@ -13,8 +13,7 @@ import {
 
   signOutAction,
 } from "../actions/UserActions";
-import { FirebaseMessaging } from "@capacitor-firebase/messaging";
-import { Preferences } from "@capacitor/preferences";
+
 
 import { getPhoto } from "../actions/PhotoActions.jsx";
 import { updateProfile } from "../actions/UserActions";
@@ -36,6 +35,7 @@ import { useDialog } from "../domain/usecases/useDialog";
 import GoogleMapSearch from "./collection/GoogleMapSearch";
 import styles from "../styles/style.js";
 import { uploadProfilePicture } from "../actions/ProfileActions.jsx";
+import usePushNotificationListener from "../domain/usecases/usePushNotificationListener.jsx";
 
 const SPRINT_SLOTS = [
   { id: "morning", label: "Morning", emoji: "🌅", time: "7:00 AM" },
@@ -293,16 +293,6 @@ useEffect(() => {
       };
     });
   };
-const refreshNotificationPermission = async () => {
-  if (!isNative) return;
-
-  try {
-    const permission = await FirebaseMessaging.checkPermissions();
-    setNotificationPermission(permission.receive);
-  } catch (error) {
-    console.error("Unable to check notification permission:", error);
-  }
-};
 
 useEffect(() => {
   refreshNotificationPermission();
@@ -332,89 +322,11 @@ const showNotificationSettingsInstructions = async () => {
     buttons: ["Got it"]
   });
 };
-
+const {requestPushPermission}=usePushNotificationListener()
 const handleEnableNotifications = async () => {
   if (!isNative || notificationLoading) return;
 
-  setNotificationLoading(true);
-
-  try {
-    let permission = await FirebaseMessaging.checkPermissions();
-
-    if (permission.receive !== "granted") {
-      permission = await FirebaseMessaging.requestPermissions();
-    }
-
-    if (permission.receive !== "granted") {
-      setNotificationPermission(permission.receive);
-      await showNotificationSettingsInstructions();
-      return;
-    }
-
-    await FirebaseMessaging.register();
-
-    const { token } = await FirebaseMessaging.getToken();
-
-    if (!token) {
-      throw new Error("Unable to retrieve your device notification token.");
-    }
-
-    await Preferences.set({
-      key: "deviceToken",
-      value: token
-    });
-
-    const { value: authToken } = await Preferences.get({
-      key: "token"
-    });
-
-    const headers = {
-      "Content-Type": "application/json"
-    };
-
-    if (
-      authToken &&
-      authToken !== "undefined" &&
-      authToken !== "null"
-    ) {
-      headers.Authorization = `Bearer ${authToken}`;
-    }
-
-    const response = await fetch(
-      `${Enviroment.url}/profile/device-token`,
-      {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          token,
-          platform
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `Device registration failed: ${response.status}`
-      );
-    }
-
-    setNotificationPermission("granted");
-
-    showAlert({
-      message: "Notifications enabled!",
-      type: AlertType.success
-    });
-  } catch (error) {
-    console.error("Unable to enable notifications:", error);
-
-    showAlert({
-      message:
-        error?.message || "Unable to enable notifications.",
-      type: AlertType.error
-    });
-  } finally {
-    setNotificationLoading(false);
-  }
+requestPushPermission()
 };
   // Use the device's current location.
   const handleUseCurrentLocation = async () => {
@@ -568,8 +480,8 @@ const handleShowBlocked = () => {
       disagree: () => closeDialog(),
     });
 
-    dispatch(fetchBlockedProfiles()).then((res) => {
-      checkResult(
+    dispatch(fetchBlockedProfiles()).then(async(res) => {
+   await   checkResult(
         res,
         () => {
           const list = res?.payload?.blockedProfiles || [];
@@ -670,8 +582,8 @@ const handleShowBlocked = () => {
       text: `Unblock @${username || "this user"}?`,
       agreeText: "Unblock",
       agree: () => {
-        dispatch(unblockProfile(blockedProfileId)).then((res) => {
-          checkResult(
+        dispatch(unblockProfile(blockedProfileId)).then(async(res) => {
+        await  checkResult(
             res,
             () => {
               showAlert({
@@ -703,7 +615,7 @@ const handleDelete = () => {
       try {
         const res = await dispatch(deleteUserAccounts());
 
-        checkResult(
+       await checkResult(
           res,
           () => {
             router.push(Paths.login);
@@ -733,39 +645,6 @@ const handleDelete = () => {
     disagree: () => closeDialog(),
   });
 };
-  // Delete account.
-  // const handleDelete = () => {
-  //   openDialog({
-  //     title: "Delete account?",
-  //     text: "This cannot be undone.",
-  //     agreeText: "Delete",
-  //     agree: () => {
-  //       dispatch(deleteUserAccounts()).then((res) => {
-  //         checkResult(
-  //           res,
-  //           () => {
-  //             showAlert({
-  //               message: "Account deleted",
-  //               type: AlertType.success,
-  //             });
-
-  //             router.push(Paths.login);
-  //           },
-  //           (err) => {
-  //             showAlert({
-  //               message: err.message,
-  //               type: AlertType.error,
-  //             });
-  //           }
-  //         );
-  //       });
-  //     },
-  //     disagreeText: "Cancel",
-  //     disagree: () => closeDialog(),
-  //   });
-  // };
-
-  // Sign out of the app.
   const handleLogout = async () => {
     try {
       await SocialLogin.logout({ provider: "google" });
@@ -774,8 +653,8 @@ const handleDelete = () => {
       console.warn("Social login logout:", err);
     }
 
-    dispatch(signOutAction({ profile: currentProfile })).then((res) => {
-      checkResult(
+    dispatch(signOutAction({ profile: currentProfile })).then(async(res) => {
+     await checkResult(
         res,
         () => router.push(Paths.login),
         (err) =>

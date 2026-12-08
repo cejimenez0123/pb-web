@@ -173,8 +173,8 @@ const {
 useEffect(() => {
   if (!storyId) return;
 
-  dispatch(getStory({ id: storyId })).then((res) =>
-    checkResult(
+  dispatch(getStory({ id: storyId })).then(async(res) =>
+  await  checkResult(
       res,
       (payload) => {
         if (!isWorkshopRoute) return;
@@ -325,8 +325,8 @@ const handleGroupClick = () => {
       location: latLong,
       radius,
     })
-  ).then((res) => {
-    checkResult(
+  ).then(async(res) => {
+   await checkResult(
       res,
       (payload) => {
         if (payload?.collection) {

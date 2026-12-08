@@ -657,7 +657,7 @@ const handleFollow = async () => {
       })
     );
 
-    checkResult(
+ await checkResult(
       result,
       () => {
         showAlert({
@@ -715,7 +715,7 @@ const handleUnfollow = async () => {
       })
     );
 
-    checkResult(
+    await checkResult(
       result,
       () => {
         showAlert({
@@ -798,7 +798,7 @@ const updateCollectionLocation = async (destination) => {
       );
     }
 
-    checkResult(
+   await checkResult(
       result,
       () => {
         showAlert({

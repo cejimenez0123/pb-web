@@ -82,7 +82,7 @@ const isNative = Capacitor.isNativePlatform()
 
   const fetchLibraries = () => {
     dispatch(getPublicLibraries())
-      .then(result => checkResult(result, () => {}, () => {}))
+      .then(async result => await checkResult(result, () => {}, () => {}))
       .catch(() => {});
   };
 

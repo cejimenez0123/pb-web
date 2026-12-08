@@ -1,6 +1,6 @@
 import axios from "axios"
 import Enviroment from "../core/Enviroment"
-import {Preferences} from  "@capacitor/preferences"
+
 import { Capacitor } from "@capacitor/core";
 import getAuthHeaders from "../core/getAuthHeaders";
 
@@ -94,15 +94,36 @@ async acceptTerms({ version }) {
      
       return res.data
     }
-
-
-async startSession({ uId, email, password, identityToken, idToken }) {
+async startSession({
+  email,
+  password,
+  idToken,
+  identityToken,
+  deviceToken = null,
+  platform = null,
+}) {
   const res = await axios.post(
-    `${Enviroment.url}/auth/session`,
-    { uId, email, password, identityToken, idToken },
+    Enviroment.url + "/auth/session",
+    {
+      email,
+      password,
+      idToken,
+      identityToken,
+      deviceToken,
+      platform,
+    }
   );
+
   return res.data;
 }
+
+// async startSession({ uId, email, password, identityToken, idToken }) {
+//   const res = await axios.post(
+//     `${Enviroment.url}/auth/session`,
+//     { uId, email, password, identityToken, idToken },
+//   );
+//   return res.data;
+// }
     async updateSubscription({token,frequency}){
         
         const res = await axios.put(Enviroment.url+"/auth/subscription",{
@@ -201,11 +222,29 @@ async useReferral(params) {
 
   return res.data;
 }
+// async associateDeviceToken({ token, previousToken = null }) {
+//   const headers = await getAuthHeaders();
+
+//   const res = await axios.post(
+//     Enviroment.url + "/profile/device-token/associate",
+//     {
+//       token,
+//       previousToken,
+//       platform: Capacitor.getPlatform(),
+//     },
+//     { headers }
+//   );
+
+//   return res.data;
+// }
+
+
+
 async associateDeviceToken({ token, previousToken = null }) {
   const headers = await getAuthHeaders();
 
   const res = await axios.post(
-    Enviroment.url + "/profile/device-token/associate",
+    Enviroment.url + "/device-token/associate",
     {
       token,
       previousToken,
@@ -216,8 +255,6 @@ async associateDeviceToken({ token, previousToken = null }) {
 
   return res.data;
 }
-
-
 
     }
 

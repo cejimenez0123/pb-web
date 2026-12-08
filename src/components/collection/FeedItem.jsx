@@ -40,7 +40,7 @@ function FeedItem({
 }) {
   const content = getFeedContent(item);
   const contentType = getFeedContentType(content);
-console.log(item)
+
   if (!content?.id) return null;
 
   if (contentType === "story") {

@@ -159,8 +159,8 @@ export default function Comment({
         profileId: currentProfile.id,
         commentId: comment.id,
       })
-    ).then((result) =>
-      checkResult(
+    ).then(async (result) =>
+   await   checkResult(
         result,
         (payload) => setIsHelpful(payload.hashtag),
         (error) =>
@@ -179,8 +179,8 @@ export default function Comment({
       deleteHashtagComment({
         hashtagCommentId: isHelpful.id,
       })
-    ).then((result) =>
-      checkResult(
+    ).then(async (result) =>
+   await   checkResult(
         result,
         () => setIsHelpful(null),
         (error) =>
@@ -258,8 +258,8 @@ export default function Comment({
           id: comment.id,
           status,
         })
-      ).then((result) =>
-        checkResult(
+      ).then(async(result) =>
+        await checkResult(
           result,
           ({ story }) => {
             dispatch(setPageInView({page:story}))

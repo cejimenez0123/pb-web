@@ -382,10 +382,10 @@ function createEmptyParameters({
       const payload = {
         ...current,
         ...snapshot,
-        // id: resolvedId,
-        // authorId: currentProfile.id,
-        // profileId: currentProfile.id,
-        // profile: currentProfile,
+        id: resolvedId,
+        authorId: currentProfile.id,
+        profileId: currentProfile.id,
+        profile: currentProfile,
       };
 
       const response = isNewStory
@@ -880,7 +880,7 @@ if (
 
   const createPageAction = useCallback(
     async (data) => {
-      console.log("bast")
+  
       if (isDeletedRef.current) return null;
 
       if (data !== undefined) {

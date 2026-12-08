@@ -4,49 +4,22 @@ import authRepo from "../data/authRepo";
 import profileRepo from "../data/profileRepo";
 import { Preferences } from "@capacitor/preferences";
 import algoliaRepo from "../data/algoliaRepo";
-import { Capacitor } from "@capacitor/core";
-async function associateCurrentDevice() {
-  if (!Capacitor.isNativePlatform()) return;
 
-  try {
-    const permission = await FirebaseMessaging.checkPermissions();
-
-    if (permission.receive !== "granted") return;
-
-    await FirebaseMessaging.register();
-
-    const { token } = await FirebaseMessaging.getToken();
-
-    if (!token) return;
-
-    const { value: previousToken } = await Preferences.get({
-      key: "deviceToken",
-    });
-
-    await authRepo.associateDeviceToken({
-      token,
-      previousToken:
-        previousToken && previousToken !== token
-          ? previousToken
-          : null,
-    });
-
-    await Preferences.set({
-      key: "deviceToken",
-      value: token,
-    });
-  } catch (error) {
-    // Device association should never prevent a successful login.
-    console.error("DEVICE_ASSOCIATION_ERROR:", error);
-  }
-}
 
 
 const logIn = createAsyncThunk(
   "users/logIn",
   async (params, thunkApi) => {
     try {
-      const { uId, email, password, idToken, provider } = params;
+      const {
+        uId,
+        email,
+        password,
+        idToken,
+        provider,
+        deviceToken,
+        platform,
+      } = params;
 
       const body = {
         uId,
@@ -54,35 +27,55 @@ const logIn = createAsyncThunk(
         password,
         idToken: provider === "google" ? idToken : null,
         identityToken: provider === "apple" ? idToken : null,
+        deviceToken: deviceToken || null,
+        platform: platform || null,
       };
 
-      const authData = await authRepo.startSession(body);
-      const { token } = authData;
-
-      // Save the authenticated session before associating the device.
-      await Preferences.set({
-        key: "token",
-        value: token,
+      console.log("[LOGIN] Starting session:", {
+        hasDeviceToken: Boolean(body.deviceToken),
+        platform: body.platform,
+        provider,
       });
 
-      // Associate this native device with the logged-in user.
-      // Failure here must not interrupt login.
-      await associateCurrentDevice();
+      const authData = await authRepo.startSession(body);
+
+      if (!authData?.token) {
+        throw new Error(
+          "Session response did not include an authentication token."
+        );
+      }
+
+      await Preferences.set({
+        key: "token",
+        value: authData.token,
+      });
+
+      console.log("[LOGIN] Session established");
 
       return {
-        token,
+        token: authData.token,
         profile: authData.profile,
         user: authData.user,
         termsCurrent: authData.termsCurrent,
       };
     } catch (error) {
-      const status = error?.response?.status;
-      const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        "Unknown error";
+      console.error("[LOGIN] Thunk error:", error);
+      console.error(
+        "[LOGIN] Response status:",
+        error?.response?.status
+      );
+      console.error(
+        "[LOGIN] Response data:",
+        error?.response?.data
+      );
 
-      return thunkApi.rejectWithValue({ status, message });
+      return thunkApi.rejectWithValue({
+        status: error?.response?.status,
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Unknown error",
+      });
     }
   }
 );
@@ -461,5 +454,6 @@ export {logIn,
         acceptTerms,
         searchMyWork,
         resendProfileSetup,
+        // associateDeviceToken,
         setUserLoading,setCurrentProfile,referSomeone,setMainLoading,setAlert
     }

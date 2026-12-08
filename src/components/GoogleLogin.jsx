@@ -94,7 +94,6 @@ if (email.value && googleId.value) {
 
     loadStoredUser();
   }, []);
-
 const nativeGoogleSignIn = async () => {
   if (pending) return;
 
@@ -103,69 +102,46 @@ const nativeGoogleSignIn = async () => {
 
   try {
     await initSocialLogin();
+const GOOGLE_SCOPES = [
+  "https://www.googleapis.com/auth/drive.file",
 
-    const response = await SocialLogin.login({
+];
+    const { result } = await SocialLogin.login({
       provider: "google",
       options: {
         scopes: [
           "email",
           "profile",
-          ...(drive
-            ? ["https://www.googleapis.com/auth/drive.file"]
-            : []),
+          ...(drive ? [...GOOGLE_SCOPES] : []),
         ],
       },
     });
 
-    const result = response?.result;
-
-    if (!result) {
-      throw new Error("Google returned an empty response.");
+    if (!result?.idToken || !result.profile?.email || !result.profile?.id) {
+      throw new Error("Google returned incomplete profile information.");
     }
-
-    console.log("GOOGLE NATIVE RESPONSE:", result);
-
-    const profile = result.profile || {};
-    const idToken = result.idToken;
 
     const accessToken =
       typeof result.accessToken === "string"
         ? result.accessToken
         : result.accessToken?.token;
 
-    if (!idToken) {
-      throw new Error(
-        "Google did not return an ID token. Check native OAuth configuration."
-      );
-    }
-
-    const payload = {
-      email: profile.email,
+    await onUserSignIn?.({
+      email: result.profile.email,
       name:
-        profile.name ||
-        [profile.givenName, profile.familyName]
+        result.profile.name ||
+        [result.profile.givenName, result.profile.familyName]
           .filter(Boolean)
           .join(" "),
-      googleId: profile.id,
-      idToken,
-      ...(accessToken && {
-        driveAccessToken: accessToken,
-      }),
-    };
-
-    if (!payload.email || !payload.googleId) {
-      throw new Error("Google returned incomplete profile information.");
-    }
-
-    await onUserSignIn?.(payload);
+      googleId: result.profile.id,
+      idToken: result.idToken,
+      ...(accessToken && { driveAccessToken: accessToken }),
+    });
 
     setSignedIn(true);
   } catch (err) {
     console.error("GOOGLE NATIVE LOGIN ERROR:", err);
-
-    setLoginError(
-      err?.message || "Google Sign-In failed."
-    );
+    setLoginError(err?.message || "Google Sign-In failed.");
   } finally {
     setPending(false);
   }

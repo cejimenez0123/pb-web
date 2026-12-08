@@ -374,7 +374,7 @@ getAccessRole: (entry) =>
 
       const result = await dispatch(action);
 
-      checkResult(
+    await  checkResult(
         result,
         (payload) => {
           if (previousLike) {
@@ -457,7 +457,7 @@ const handleBookmark = async (event) => {
         deleteStoryFromCollection({ stId })
       );
 
-      checkResult(
+    await  checkResult(
         result,
         () => {
           setBookmarkOverride({
@@ -490,7 +490,7 @@ const handleBookmark = async (event) => {
       })
     );
 
-    checkResult(
+   await checkResult(
       result,
       (payload) => {
         // Preserve the relationship ID if the API returns it.

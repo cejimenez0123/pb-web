@@ -49,8 +49,8 @@ const submitCollection = async ({
     if (initPages.length > 0) {
       // Add pages to collection
       await dispatch(addStoryListToCollection({ id: collection.id, list: initPages, profile: currentProfile }))
-        .then((res) =>
-          checkResult(
+        .then(async(res) =>
+     await checkResult(
             res,
             ({ collection, stories }) => {
               dispatch(setCollectionInView({ collection }));

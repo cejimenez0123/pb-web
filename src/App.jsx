@@ -120,7 +120,7 @@ function App(props) {
 
 
   const {
-
+authResolved,
     currentProfile,
     dialog,
   } = useSelector((state) => state.users);
@@ -335,13 +335,9 @@ useEffect(() => {
 
 
 function RootRoute() {
-  const authResolved = useSelector(
-    (state) => state.users.authResolved
-  );
 
-  const currentProfile = useSelector(
-    (state) => state.users.currentProfile
-  );
+
+
 
   if (!authResolved) {
     return <LoadingPlaceholder />;
@@ -375,19 +371,20 @@ function RootRoute() {
         >
           <IonApp>
             <IonReactRouter>
-       
+                   <PushNotificationHandler
+  isAppReady={authResolved && Boolean(currentProfile)}
+/>
 
            
-  <AppNavigationChrome
+  <AppNavigationChrome currentProfile={currentProfile} />
 
-    currentProfile={currentProfile}
-  />
-              <div className="relative flex-1">
-                <PushNotificationHandler />
-                <Dialog
-                  dialog={dialog}
-                  presentingElement={presentingEl}
-                />
+  <div className="relative flex-1">
+    <Dialog
+      dialog={dialog}
+      presentingElement={presentingEl}
+    />
+
+       
 
                 <Alert />
 

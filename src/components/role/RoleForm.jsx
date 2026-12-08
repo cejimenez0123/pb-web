@@ -217,7 +217,7 @@ const handlePatchRoles = async () => {
 
     let succeeded = false;
 
-    checkResult(
+   await checkResult(
       result,
       () => {
         succeeded = true;

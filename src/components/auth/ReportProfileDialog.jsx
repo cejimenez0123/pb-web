@@ -135,8 +135,8 @@ export default function ReportContentDialog({
                         reasonDetails: detailsRef.current.trim() || null,
                       });
 
-                dispatch(action).then((res) =>
-                  checkResult(
+                dispatch(action).then(async (res) =>
+                await checkResult(
                     res,
                     () => {
                        if (mode === "block") {

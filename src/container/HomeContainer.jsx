@@ -96,8 +96,8 @@ const joinWorkshop = () => {
       collectionId: item.id,
     })
   )
-    .then((res) => {
-      checkResult(
+    .then(async (res) => {
+     await checkResult(
         res,
         () => {
           router.push(Paths.collection.createRoute(item.id));
@@ -221,7 +221,7 @@ scrollY: false,
       type: PageType.text,
       title: "Untitled",
       commentable: true
-    })).then(res => checkResult(res, payload => {
+    })).then(async res => checkResult(res, payload => {
       if (!payload.story) return showAlert({ message: "COULD NOT CREATE STORY", type: AlertType.error });
 
       const {story}=payload

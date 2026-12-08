@@ -30,7 +30,7 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
     const action = isStory
       ? fetchStoryHashtags({ profile: currentProfile, storyId: effectiveId })
       : fetchCollectionHashtags({ profile: currentProfile, colId: effectiveId });
-    dispatch(action).then(res =>
+    dispatch(action).then(async res =>await
       checkResult(res, payload => setHashtags(payload.hashtags), () => {})
     );
   };
@@ -59,7 +59,7 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
         });
     } else {
       dispatch(createHashtagPage({ name: clean, storyId: effectiveId, profile: currentProfile }))
-        .then(res => checkResult(res, payload => {
+        .then(async res => await checkResult(res, payload => {
           if (payload) setHashtags(prev => [...prev, payload.hashtag]);
           setInputValue("");
           setSuggestions([]);
@@ -71,8 +71,8 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
     const action = isStory
       ? deleteHashtagStory({ hashtagStoryId: hash.id })
       : deleteHashtagCollection({ colId: effectiveId, hashId: hash.id });
-    dispatch(action).then(res =>
-      checkResult(res, () => fetchHashtags(item), () => {})
+    dispatch(action).then( async res =>
+   await   checkResult(res, () => fetchHashtags(item), () => {})
     );
   };
 
@@ -91,8 +91,8 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
       return;
     }
     const t = setTimeout(() => {
-      dispatch(searchHashtags({ query: q, profile: currentProfile })).then(res =>
-        checkResult(res, payload => setSuggestions(payload.hashtags || []), () => setSuggestions([]))
+      dispatch(searchHashtags({ query: q, profile: currentProfile })).then(async res =>
+       await checkResult(res, payload => setSuggestions(payload.hashtags || []), () => setSuggestions([]))
       );
     }, 250);
     return () => clearTimeout(t);

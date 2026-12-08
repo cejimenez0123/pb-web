@@ -14,8 +14,8 @@ export default function usePersistentNotifications(fetchData) {
   
     useEffect(() => {
  
-      fetchData().then((res) => {
-        checkResult(res,load=>{
+      fetchData().then(async (res) => {
+      await  checkResult(res,load=>{
             setPayload(load);
             Preferences.set(key, JSON.stringify(load));
         })
