@@ -117,13 +117,7 @@ async startSession({
   return res.data;
 }
 
-// async startSession({ uId, email, password, identityToken, idToken }) {
-//   const res = await axios.post(
-//     `${Enviroment.url}/auth/session`,
-//     { uId, email, password, identityToken, idToken },
-//   );
-//   return res.data;
-// }
+
     async updateSubscription({token,frequency}){
         
         const res = await axios.put(Enviroment.url+"/auth/subscription",{

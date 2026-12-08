@@ -46,40 +46,43 @@ export default function usePushNotificationListener() {
   }, [platform, presentAlert]);
 
   // Request permission only when explicitly called.
-  const requestPushPermission = useCallback(
-    async ({ showInstructions = false } = {}) => {
-      if (!isNative) return false;
 
-      try {
-        let permission = await PushNotifications.checkPermissions();
 
-        if (
-          permission.receive === "prompt" ||
-          permission.receive === "prompt-with-rationale"
-        ) {
-          permission = await PushNotifications.requestPermissions();
+const requestPushPermission = useCallback(
+  async ({ showInstructions = false } = {}) => {
+    if (!isNative) return false;
+
+    try {
+      let permission = await PushNotifications.checkPermissions();
+
+      if (
+        permission.receive === "prompt" ||
+        permission.receive === "prompt-with-rationale"
+      ) {
+        permission = await PushNotifications.requestPermissions();
+      }
+
+      if (permission.receive !== "granted") {
+        if (showInstructions) {
+          await showSettingsInstructions();
         }
 
-        if (permission.receive !== "granted") {
-          if (showInstructions) {
-            await showSettingsInstructions();
-          }
-
-          return false;
-        }
-
-        // Register for native push notifications.
-        // The registration event on iOS returns APNs, not FCM.
-        await PushNotifications.register();
-
-        return true;
-      } catch (error) {
-        console.error("[PUSH PERMISSION] Error:", error);
         return false;
       }
-    },
-    [isNative, showSettingsInstructions]
-  );
+
+      // Register native push notifications.
+      await PushNotifications.register();
+
+      return true;
+    } catch (error) {
+      console.error("[PUSH PERMISSION] Error:", error);
+      return false;
+    }
+  },
+  [isNative, showSettingsInstructions]
+);
+
+
 
   // Onboarding explanation. Does not associate a device with a user.
   const showPermissionExplanation = useCallback(async () => {
@@ -137,57 +140,62 @@ export default function usePushNotificationListener() {
 
   // Prepare the Firebase token before login.
   // The backend associates it during /auth/session.
-  const getDeviceTokenForLogin = useCallback(async () => {
-    if (!isNative) {
-      return {
-        deviceToken: null,
-        platform: null,
-      };
-    }
 
-    try {
-      const granted = await requestPushPermission();
+const getDeviceTokenForLogin = useCallback(async () => {
+  if (!isNative) {
+    return {
+      deviceToken: null,
+      platform: null,
+    };
+  }
 
-      if (!granted) {
-        return {
-          deviceToken: null,
-          platform,
-        };
-      }
+  try {
+    const granted = await requestPushPermission();
 
-      const result = await FCM.getToken();
-      const deviceToken = result?.token;
-
-      if (!deviceToken) {
-        console.warn("[PUSH] FCM token unavailable");
-
-        return {
-          deviceToken: null,
-          platform,
-        };
-      }
-
-      await Preferences.set({
-        key: DEVICE_TOKEN_KEY,
-        value: deviceToken,
-      });
-
-      console.log("[PUSH] FCM token ready for login");
-
-      return {
-        deviceToken,
-        platform,
-      };
-    } catch (error) {
-      console.error("[PUSH] Could not prepare device token:", error);
-
-      // Push setup must never prevent login.
+    if (!granted) {
       return {
         deviceToken: null,
         platform,
       };
     }
-  }, [isNative, platform, requestPushPermission]);
+
+    const result = await FCM.getToken();
+    const deviceToken = result?.token;
+
+    console.log("[PUSH] FCM token result:", {
+      hasToken: Boolean(deviceToken),
+      tokenLength: deviceToken?.length || 0,
+    });
+
+    if (!deviceToken) {
+      console.warn("[PUSH] FCM token unavailable");
+
+      return {
+        deviceToken: null,
+        platform,
+      };
+    }
+
+    await Preferences.set({
+      key: DEVICE_TOKEN_KEY,
+      value: deviceToken,
+    });
+
+    console.log("[PUSH] FCM token saved successfully");
+
+    return {
+      deviceToken,
+      platform,
+    };
+  } catch (error) {
+    console.error("[PUSH] Could not prepare device token:", error);
+
+    return {
+      deviceToken: null,
+      platform,
+    };
+  }
+}, [isNative, platform, requestPushPermission]);
 
   // Install listeners only. Never request permission on mount.
   useEffect(() => {
