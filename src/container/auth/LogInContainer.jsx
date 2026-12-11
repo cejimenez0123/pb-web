@@ -15,7 +15,7 @@ import { useDialog } from "../../domain/usecases/useDialog.jsx";
 import styles from "../../styles/style.js";
 import usePushNotificationListener from "../../domain/usecases/usePushNotificationListener.jsx";
 export default function LogInContainer(props) {
-  const { showAlert, closeAlert, showPrompt } = useAlert();
+  const {  closeAlert, showPrompt } = useAlert();
 
   return (
     <IonContent className="page-content" fullscreen>
@@ -393,16 +393,7 @@ const authenticate = async (credentials) => {
     })
   }
 />
-            {/* <AppleSignInButton
-              onUserSignIn={({ idToken, email }) =>
-                dispatchLogin({
-                  email,
-                  googleId: null,
-                  idToken,
-                  provider: "apple",
-                })
-              }
-            /> */}
+     
           </div>
 
           <div className="w-full flex justify-center">

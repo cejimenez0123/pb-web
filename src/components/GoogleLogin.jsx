@@ -1,20 +1,16 @@
 
 
-import React, {
+import {
   useState,
   useEffect,
   useLayoutEffect,
-
-  useRef,
+  useRef
 } from "react";
-import { IonText, IonSpinner, } from "@ionic/react";
-
+import {  IonSpinner, } from "@ionic/react";
 import { SocialLogin } from "@capgo/capacitor-social-login";
-// import DeviceCheck from "./DeviceCheck";
 import { Preferences } from "@capacitor/preferences";
 import Googlelogo from "../images/logo/googlelogo.png";
 import ErrorBoundary from "../ErrorBoundary";
-import { sendGAEvent } from "../core/ga4";
 import { Capacitor } from "@capacitor/core";
 import { useAlert } from "../core/useAlert";
 import initSocialLogin from "./initSocialLogin";

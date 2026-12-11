@@ -171,7 +171,7 @@ async getMyStories({
          },{headers
         })
 
-       
+       console.log(res.data)
          return res.data
     }
     async deleteStory({id}){

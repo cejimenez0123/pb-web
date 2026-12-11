@@ -107,7 +107,7 @@ function snapshotsMatch(first, second) {
  */
 
 export default function EditorContainer() {
-  const { pageType } = useSelector(state=>state.pages)
+  
   const dispatch = useDispatch();
   const router = useIonRouter();
 const routeId = grabId(location.pathname)
@@ -116,19 +116,183 @@ const {
     pageInView,
     pageType: sliceType,
   } = useSelector((state) => state.pages);
+
+const persistLatestRef = useRef(null);
   const currentProfile = useSelector(
     (state) => state.users.currentProfile
-  );
-
-const isNewStory = !routeId?.trim()
-const isIdValid = !isNewStory;
-
- const [parameters, setParameters] = useState(() =>
+  ); const [parameters, setParameters] = useState(() =>
     createEmptyParameters({
       routeId,
       currentProfile,
     })
   );
+
+const parametersRef = useRef(parameters);
+const isNewStory = !routeId?.trim()
+const isCreating = !parametersRef.current.id;
+const isIdValid = !isNewStory;
+
+
+const lastSavedRef = useRef(null);
+const saveTimerRef = useRef(null);
+
+const isReadyRef = useRef(false);
+const isDeletedRef = useRef(false);
+
+// Keep state and async access synchronized.
+const updateParameters = useCallback((updater) => {
+  const next =
+    typeof updater === "function"
+      ? updater(parametersRef.current)
+      : { ...parametersRef.current, ...updater };
+
+  parametersRef.current = next;
+  setParameters(next);
+  return next;
+}, []);
+
+const handleChange = useCallback((key, value) => {
+  updateParameters((previous) => ({
+    ...previous,
+    [key]: value,
+  }));
+}, [updateParameters]);
+
+const clearSaveTimer = useCallback(() => {
+  clearTimeout(saveTimerRef.current);
+  saveTimerRef.current = null;
+}, []);
+
+// const persistLatest = useCallback(async () => {
+//   if (isSavingRef.current || isDeletedRef.current) return;
+
+//   const current = parametersRef.current;
+
+//   if (!currentProfile?.id || !isReadyRef.current) return;
+
+//   if (!current.data?.trim() && !current.title?.trim()) return;
+
+//   const snapshot = getEditableSnapshot(current);
+
+//   if (snapshotsMatch(snapshot, lastSavedRef.current)) {
+//     setIsSaved(true);
+//     setSaveError(false);
+//     return;
+//   }
+
+//   isSavingRef.current = true;
+//   setIsSaved(false);
+
+//   try {
+//     // Important: determine creation from the current ID,
+//     // not from the original route.
+//     const isCreating = !current.id;
+
+//     const payload = {
+//       ...current,
+//       ...snapshot,
+//       authorId: currentProfile.id,
+//       profileId: currentProfile.id,
+//     };
+
+//     const response = isCreating
+//       ? await dispatch(createStory(payload)).unwrap()
+//       : await dispatch(updateStory(payload)).unwrap();
+
+//     if (isDeletedRef.current) return;
+
+//     const savedStory = response?.story;
+
+//     if (!savedStory?.id) {
+//       throw new Error("Unable to confirm the saved story.");
+//     }
+
+//     lastSavedRef.current = snapshot;
+
+//     // Creation establishes the permanent ID.
+//     if (isCreating) {
+//       const latest = parametersRef.current;
+
+//       updateParameters({
+//         ...latest,
+//         id: savedStory.id,
+//         page: savedStory,
+//       });
+
+//       dispatch(setEditingPage({ page: savedStory }));
+//       dispatch(setPageInView({ page: savedStory }));
+//       dispatch(setPageType({
+//         type: normalizeType(savedStory.type),
+//       }));
+
+//       window.history.replaceState(
+//         null,
+//         "",
+//         Paths.editor.createRoute(savedStory.id)
+//       );
+//     }
+
+//     dispatch(updatePaginatedItem({
+//       key: "profile:stories",
+//       item: savedStory,
+//     }));
+
+//     const latestSnapshot = getEditableSnapshot(
+//       parametersRef.current
+//     );
+
+//     const hasMoreChanges = !snapshotsMatch(
+//       latestSnapshot,
+//       lastSavedRef.current
+//     );
+
+//     setIsSaved(!hasMoreChanges);
+//     setSaveError(false);
+
+//     // Save the latest draft, not every intermediate keystroke.
+//     if (hasMoreChanges) {
+//       scheduleSave(0);
+//     }
+
+//   } catch (error) {
+//     setIsSaved(false);
+//     setSaveError(true);
+//     showError(error);
+//   } finally {
+//     isSavingRef.current = false;
+//   }
+// }, [
+//   currentProfile?.id,
+//   dispatch,
+//   showError,
+//   updateParameters,
+// ]);
+
+const scheduleSave = useCallback((delay = 750) => {
+  if (isDeletedRef.current) return;
+
+  clearSaveTimer();
+
+  saveTimerRef.current = setTimeout(() => {
+    saveTimerRef.current = null;
+    persistLatestRef.current?.();
+  }, delay);
+}, [clearSaveTimer]);
+
+
+useEffect(() => {
+  if (!isReadyRef.current || isDeletedRef.current) return;
+
+  scheduleSave();
+}, [parameters, scheduleSave]);
+
+useEffect(() => {
+  return clearSaveTimer;
+}, [clearSaveTimer]);
+
+
+
+
 
 
 
@@ -181,22 +345,19 @@ const isIdValid = !isNewStory;
    * ---------------------------------------------------------
    */
 
-  const parametersRef = useRef(parameters);
-
   const hasLoadedRef = useRef(false);
   const hasCreatedRef = useRef(false);
 
-  const isSavingRef = useRef(false);
-  const isDeletedRef = useRef(false);
+  // const isSavingRef = useRef(false);
+  // const isDeletedRef = useRef(false);
 
   const saveRequestedRef = useRef(false);
 
   const activeRequestIdRef = useRef(null);
 
-  const lastSavedRef = useRef(null);
+  // const lastSavedRef = useRef(null);
 
-  const saveTimerRef = useRef(null);
-  const persistLatestRef = useRef(null);
+  // const saveTimerRef = useRef(null);
 
   const routeIdentityRef = useRef(
   routeId || "new"
@@ -248,286 +409,6 @@ function createEmptyParameters({
   );
 
   /*
-   * ---------------------------------------------------------
-   * PARAMETER UPDATES
-   * ---------------------------------------------------------
-   *
-   * All changes update the ref immediately and then React
-   * state. This keeps asynchronous save operations reading
-   * the latest editor values.
-   */
-
-  const updateParameters = useCallback(
-    (updater) => {
-      const previous = parametersRef.current;
-
-      const next =
-        typeof updater === "function"
-          ? updater(previous)
-          : {
-              ...previous,
-              ...updater,
-            };
-
-      parametersRef.current = next;
-      setParameters(next);
-
-      return next;
-    },
-    []
-  );
-
-  const handleChange = useCallback(
-    (key, value) => {
-      updateParameters((previous) => ({
-        ...previous,
-        [key]: value,
-      }));
-    },
-    [updateParameters]
-  );
-
-  /*
-   * ---------------------------------------------------------
-   * SAVE TIMER
-   * ---------------------------------------------------------
-   */
-
-  const clearSaveTimer = useCallback(() => {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-  }, []);
-
-  const scheduleSave = useCallback(
-    (delay = 750) => {
-      if (isDeletedRef.current) return;
-
-      clearSaveTimer();
-
-      saveTimerRef.current = setTimeout(() => {
-        saveTimerRef.current = null;
-
-        if (isDeletedRef.current) return;
-
-        /*
-         * If a request is already running, record that
-         * another save is needed when it finishes.
-         */
-        if (isSavingRef.current) {
-          saveRequestedRef.current = true;
-          return;
-        }
-
-        persistLatestRef.current?.();
-      }, delay);
-    },
-    [clearSaveTimer]
-  );
-
-  /*
-   * ---------------------------------------------------------
-   * PERSIST LATEST STORY
-   * ---------------------------------------------------------
-   *
-   * This is the only function that creates or updates a
-   * story during normal editor operation.
-   */
-
-  const persistLatest = useCallback(async () => {
-    if (!currentProfile?.id) return null;
-    if (isDeletedRef.current) return null;
-
-    if (isSavingRef.current) {
-      saveRequestedRef.current = true;
-      return null;
-    }
-
-    const current = parametersRef.current;
-
-    const hasMeaningfulContent =
-      Boolean(current.data?.trim()) ||
-      Boolean(current.title?.trim());
-
-    if (!hasMeaningfulContent) return null;
-
-    const snapshot = getEditableSnapshot(current);
-
-    /*
-     * Nothing has changed since the last confirmed save.
-     */
-    if (
-      snapshotsMatch(
-        snapshot,
-        lastSavedRef.current
-      )
-    ) {
-      setIsSaved(true);
-      setSaveError(false);
-      return current.page ?? null;
-    }
-
-    isSavingRef.current = true;
-    saveRequestedRef.current = false;
-
-    setIsSaved(false);
-    setSaveError(false);
-
-    try {
-      const resolvedId =  routeId || parameters.id
-      
-    
-
-      const payload = {
-        ...current,
-        ...snapshot,
-        id: resolvedId,
-        authorId: currentProfile.id,
-        profileId: currentProfile.id,
-        profile: currentProfile,
-      };
-
-      const response = isNewStory
-        ? await dispatch(
-            createStory(payload)
-          ).unwrap()
-        : await dispatch(
-            updateStory(payload)
-          ).unwrap();
-     
-dispatch(updatePaginatedItem({key:"profile:stories",item:response.story}))
-  
-      if (isDeletedRef.current) return null;
-
-      const savedStory = response?.story;
-
-      /*
-       * A new story must return an ID before the editor
-       * can transition to update mode.
-       */
-      if (isNewStory && !savedStory?.id) {
-        throw new Error(
-          "The story was created, but no story ID was returned."
-        );
-      }
-
-      /*
-       * The exact snapshot sent to the server is now
-       * confirmed as saved.
-       */
-      lastSavedRef.current = snapshot;
-
-      /*
-       * Creation establishes the permanent ID.
-       * Do not replace the latest editor parameters with
-       * the server response: the user may have continued
-       * typing while creation was in progress.
-       */
-      if (isNewStory) {
-        const latest = parametersRef.current;
-
-        const createdParameters = {
-          ...latest,
-          id: savedStory.id,
-          page: savedStory,
-        };
-
-        parametersRef.current = createdParameters;
-        setParameters(createdParameters);
-
-        activeRequestIdRef.current = savedStory.id;
-        hasCreatedRef.current = true;
-        hasLoadedRef.current = true;
-
-        dispatch(
-          setEditingPage({
-            page: savedStory,
-          })
-        );
-
-        dispatch(
-          setPageInView({
-            page: savedStory,
-          })
-        );
-
-        dispatch(
-          setPageType({
-            type: normalizeType(
-              savedStory.type || snapshot.type
-            ),
-          })
-        );
-
-        window.history.replaceState(
-          null,
-          "",
-          Paths.editor.createRoute(savedStory.id))
-       
-      }
-
-      /*
-       * Compare the latest editor values with the
-       * version that the server just confirmed.
-       */
-      const latestSnapshot =
-        getEditableSnapshot(
-          parametersRef.current
-        );
-
-      const latestIsSaved =
-        snapshotsMatch(
-          latestSnapshot,
-          lastSavedRef.current
-        );
-
-      setIsSaved(latestIsSaved);
-      setSaveError(false);
-
-      /*
-       * If edits occurred during the request, save
-       * the newer version immediately afterward.
-       */
-      if (
-        !latestIsSaved ||
-        saveRequestedRef.current
-      ) {
-        scheduleSave(0);
-      }
-
-      return savedStory ?? response;
-    } catch (error) {
-      setIsSaved(false);
-      setSaveError(true);
-
-      showError(error);
-
-      return null;
-    } finally {
-      isSavingRef.current = false;
-
-      /*
-       * Do not lose a save request that was made while
-       * the previous request was still in flight.
-       */
-      if (
-        saveRequestedRef.current &&
-        !isDeletedRef.current
-      ) {
-        saveRequestedRef.current = false;
-        scheduleSave(0);
-      }
-    }
-  }, [
-    currentProfile,
-    dispatch,
-    routeId,
-    scheduleSave,
-    showError,
-  ]);
-
-  persistLatestRef.current = persistLatest;
 
   /*
    * ---------------------------------------------------------
@@ -651,72 +532,60 @@ dispatch(updatePaginatedItem({key:"profile:stories",item:response.story}))
    * Reset editor state when moving to another story.
    */
 
-  useEffect(() => {
-    const nextIdentity =
-      `${routeId || "new"}`;
 
-    if (
-      routeIdentityRef.current === nextIdentity
-    ) {
-      return;
-    }
+useEffect(() => {
+  const nextIdentity = routeId || "new";
 
-    routeIdentityRef.current = nextIdentity;
+  // Only reset when the editor switches stories.
+  if (routeIdentityRef.current === nextIdentity) {
+    return;
+  }
 
-    clearSaveTimer();
+  routeIdentityRef.current = nextIdentity;
 
-    activeRequestIdRef.current =
-      routeId || null;
+  // Cancel any pending autosave.
+  clearSaveTimer();
 
-    hasCreatedRef.current = false;
-    hasLoadedRef.current = false;
-    isDeletedRef.current = false;
+  // Invalidate requests associated with the previous route.
+  activeRequestIdRef.current = routeId || null;
 
-    saveRequestedRef.current = false;
-    lastSavedRef.current = null;
+  // Reset save lifecycle.
+  hasCreatedRef.current = false;
+  hasLoadedRef.current = false;
+  isDeletedRef.current = false;
+  saveRequestedRef.current = false;
+  lastSavedRef.current = null;
 
-    const nextParameters =
-      createEmptyParameters({
-        routeId,
-        
-        currentProfile,
-      });
-
-    parametersRef.current = nextParameters;
-    setParameters(nextParameters);
-
-    setIsSaved(true);
-    setSaveError(false);
-
-    dispatch(
-      setEditingPage({
-        page: null,
-      })
-    );
-
-    dispatch(
-      setPageInView({
-        page: null,
-      })
-    );
-
-    dispatch(setHtmlContent(""));
-
-    dispatch(
-      setPageType({
-        type: normalizeType(
-          sliceType
-        ),
-      })
-    );
-  }, [
-    clearSaveTimer,
-    currentProfile,
-    dispatch,
-  
+  // Initialize a fresh draft for the new route.
+  const nextParameters = createEmptyParameters({
     routeId,
-    sliceType,
-  ]);
+    currentProfile,
+  });
+
+  parametersRef.current = nextParameters;
+  setParameters(nextParameters);
+
+  // Reset editor status.
+  setIsSaved(true);
+  setSaveError(false);
+
+  // Reset Redux editor state.
+  dispatch(setEditingPage({ page: null }));
+  dispatch(setPageInView({ page: null }));
+  dispatch(setHtmlContent(""));
+
+  dispatch(
+    setPageType({
+      type: normalizeType(sliceType),
+    })
+  );
+}, [
+  routeId,
+  currentProfile,
+  sliceType,
+  clearSaveTimer,
+  dispatch,
+]);
 
   /*
    * ---------------------------------------------------------
@@ -999,7 +868,7 @@ if (
     ]
   );
 
-  const openGoogleDrive = useCallback(() => {
+const openGoogleDrive = useCallback(() => {
     if (!accessToken) {
       showAlert({
         message:
@@ -1076,13 +945,8 @@ if (
     showAlert,
   ]);
 
-  /*
-   * ---------------------------------------------------------
-   * NAVIGATION
-   * ---------------------------------------------------------
-   */
 
-  const handleView = useCallback(() => {
+const handleView = useCallback(() => {
     if (!effectiveId || effectiveId === "new") {
       return;
     }
@@ -1093,13 +957,7 @@ if (
     );
   }, [effectiveId, router]);
 
-  /*
-   * ---------------------------------------------------------
-   * PUBLISH
-   * ---------------------------------------------------------
-   */
-
-  const handlePostPublic = useCallback(
+const handlePostPublic = useCallback(
     async (description) => {
       if (
         !effectiveId ||
@@ -1132,13 +990,8 @@ if (
     ]
   );
 
-  /*
-   * ---------------------------------------------------------
-   * FEEDBACK / WORKSHOP
-   * ---------------------------------------------------------
-   */
 
-  const handleFeedback = useCallback(
+const handleFeedback = useCallback(
     async (description) => {
       if (
         !effectiveId ||
@@ -1170,7 +1023,7 @@ if (
     ]
   );
 
-  const openFeedback = useCallback(
+const openFeedback = useCallback(
     (isFeedback) => {
       openDialog({
         disagree: closeDialog,
@@ -1200,11 +1053,6 @@ if (
     ]
   );
 
-  /*
-   * ---------------------------------------------------------
-   * DELETE
-   * ---------------------------------------------------------
-   */
 const handleDelete = useCallback(async () => {
   const storyId = parametersRef.current.id || routeId;
 
@@ -1260,11 +1108,7 @@ const handleDelete = useCallback(async () => {
   showError,
 ]);
 
-
-
-
-
-  const openConfirmDeleteDialog = useCallback(() => {
+const openConfirmDeleteDialog = useCallback(() => {
     openDialog({
       title:
         "Are you sure you want to delete this page?",
