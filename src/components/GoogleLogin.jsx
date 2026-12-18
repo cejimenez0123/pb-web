@@ -14,7 +14,6 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 import { Preferences } from "@capacitor/preferences";
 import Googlelogo from "../images/logo/googlelogo.png";
 import ErrorBoundary from "../ErrorBoundary";
-import { sendGAEvent } from "../core/ga4";
 import { Capacitor } from "@capacitor/core";
 import { useAlert } from "../core/useAlert";
 import initSocialLogin from "./initSocialLogin";

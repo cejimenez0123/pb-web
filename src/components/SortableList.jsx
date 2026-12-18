@@ -5,7 +5,7 @@ import {
   DragDropContext,
   Droppable,
   Draggable,
-} from "react-beautiful-dnd";
+} from "@hello-pangea/dnd";
 
 import { useIonRouter } from "@ionic/react";
 import Paths from "../core/paths";
@@ -53,6 +53,7 @@ export default function SortableList({
   const listItems = Array.isArray(items) ? items : [];
 
   const handleNavigate = useCallback((entry) => {
+    console.log("Navigating to entry:", entry);
     if (entry?.childCollection?.id) {
       router.push(
         Paths.collection.createRoute(entry.childCollection.id)
@@ -459,4 +460,3 @@ export default function SortableList({
     </div>
   );
 }
-

@@ -13,7 +13,6 @@
     "preview": "vite preview",
     "fireTest": "npm run build && firebase hosting:channel:deploy michael-que",
     "build": "npx vite build",
- 
     "run-ios": "npx vite build --mode main && npx cap sync ios && npx cap open ios",
     "run-and": "npx vite build --mode main && npx cap sync android && npx cap run android"
   },
@@ -31,6 +30,7 @@
     "@capacitor/splash-screen": "^8.0.0",
     "@capawesome/capacitor-file-picker": "^8.1.1",
     "@capgo/capacitor-social-login": "^8.7.5",
+    "@hello-pangea/dnd": "^18.0.1",
     "@ionic/react": "6.2.5",
     "@ionic/react-router": "6.1.1",
     "@react-google-maps/api": "^2.20.8",
@@ -49,7 +49,6 @@
     "path": "^0.12.7",
     "random-words": "^2.0.1",
     "react": "^18.3.1",
-    "react-beautiful-dnd": "^13.1.1",
     "react-cool-onclickoutside": "^1.7.0",
     "react-dom": "^18.3.1",
     "react-ga4": "^3.0.1",
