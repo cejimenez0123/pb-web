@@ -388,7 +388,7 @@ function NavButtons({
   loading = false,
 }) {
   return (
-    <div className="mt-auto flex  flex-col gap-3 pt-6 sm:flex-row">
+    <div className="mt-auto flex  flex-col gap-3 pt-6 ">
       {onBack && (
         <button
           type="button"
@@ -608,11 +608,12 @@ function Step1({
             {error}
           </div>
         )}
-
+<div className={styles.pageShell.body}>
         <NavButtons
           onBack={() => setActiveTab("tab0")}
           onNext={next}
         />
+        </div>
       </div>
     </StepTransition>
   );
@@ -691,7 +692,7 @@ function Step2({ formData, updateFormData, setActiveTab }) {
             />
           </Question>
         </div>
-
+<div className={styles.pageShell.body}>
         <NavButtons
           onBack={() => {
             updateFormData(local);
@@ -699,6 +700,7 @@ function Step2({ formData, updateFormData, setActiveTab }) {
           }}
           onNext={next}
         />
+   </div>
       </div>
     </StepTransition>
   );
@@ -829,7 +831,7 @@ function Step3({ formData, updateFormData, setActiveTab }) {
             />
           </Question>
         </div>
-
+<div className={styles.pageShell.body}>
         <NavButtons
           onBack={() => {
             updateFormData(local);
@@ -837,6 +839,7 @@ function Step3({ formData, updateFormData, setActiveTab }) {
           }}
           onNext={next}
         />
+        </div>
       </div>
     </StepTransition>
   );
@@ -947,13 +950,14 @@ function Step4({
             {error}
           </div>
         )}
-
+<div className={styles.pageShell.body}>
         <NavButtons
           onBack={() => setActiveTab("tab3")}
           onNext={submit}
           nextLabel="Apply to Plumbum"
           loading={loading}
         />
+        </div>
       </div>
     </StepTransition>
   );

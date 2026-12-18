@@ -22,10 +22,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
-        // Connect the APNs token to Firebase Messaging.
         Messaging.messaging().apnsToken = deviceToken
 
-        // Forward the APNs token to Capacitor.
         NotificationCenter.default.post(
             name: .capacitorDidRegisterForRemoteNotifications,
             object: deviceToken
@@ -57,7 +55,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-
         let handled = GIDSignIn.sharedInstance.handle(url)
 
         if handled {

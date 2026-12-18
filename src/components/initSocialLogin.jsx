@@ -1,8 +1,8 @@
 
 import { SocialLogin } from "@capgo/capacitor-social-login";
 
-const CLIENT_ID = import.meta.env.VITE_OAUTH2_CLIENT_ID;
-const IOS_CLIENT_ID = import.meta.env.VITE_IOS_CLIENT_ID;
+const CLIENT_ID = import.meta.env.VITE_WEB_CLIENT_ID
+const IOS_CLIENT_ID = import.meta.env.VITE_IOS_CLIENT_ID
 
 let socialLoginPromise = null;
 

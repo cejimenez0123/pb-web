@@ -389,7 +389,7 @@ export default function AddItemToCollectionContainer() {
 
   if (loading) {
     return (
-      <IonContent className={styles.addToCollection.content}>
+      <IonContent className={styles.pageShell.base}>
         <LoadingState />
       </IonContent>
     );
@@ -401,7 +401,7 @@ export default function AddItemToCollectionContainer() {
 
   if (!item || error) {
     return (
-      <IonContent className={styles.addToCollection.content}>
+      <IonContent className={styles.pageShell.base}>
         {isForbiddenError(error) ? (
           <NoPermissionUI />
         ) : (
@@ -417,7 +417,7 @@ export default function AddItemToCollectionContainer() {
 
   return (
     <IonContent fullscreen={true} scrollY={true}>
-      <main className={styles.pageShell.base}>
+      <main className={[styles.pageShell.base,"pb-12 pt-2"].join(" ")}>
         <ErrorBoundary>
           {/* Header and Selected Item */}
 

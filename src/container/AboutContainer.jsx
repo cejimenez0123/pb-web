@@ -6,7 +6,7 @@ import styles from "../styles/style";
 import { Capacitor } from "@capacitor/core";
 
 // Replace with your published App Store URL.
-const APP_STORE_URL = "https://apps.apple.com/us/app/plumbum-writers/id6751230895"
+const APP_STORE_URL ="https://apps.apple.com/us/app/plumbum-writers/id6751230895"
 
 export default function AboutContainer() {
   const router = useIonRouter();

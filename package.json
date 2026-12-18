@@ -20,8 +20,6 @@
   "dependencies": {
     "@capacitor-community/fcm": "^8.2.2",
     "@capacitor-community/media": "^9.1.0",
-    "@capacitor-firebase/messaging": "^8.7.0",
-    "@capacitor-firebase/storage": "^8.5.2",
     "@capacitor/android": "^8.6.0",
     "@capacitor/camera": "^8.0.0",
     "@capacitor/core": "^8.0.0",

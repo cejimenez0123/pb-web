@@ -73,18 +73,7 @@ I used VSCode as my IDE. You will need your own IDE.
    ```sh
     npm install
    ```
-4. Enter your API in `.env`
-    ```js
-    VITE_FIREBASE_API_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxx"
-    VITE_AUTH_DOMAIN="xxxxxxxxxxxxxx.firebaseapp.com"
-    VITE_DATABASE_URL="https://xxxxxxxxxxxxxxxx.firebaseio.com"
-    VITE_PROJECT_ID = "xxxxxxxx-12345"
-    VITE_STORAGE_BUCKET = "xxxxxxx-12345.appspot.com"
-    VITE_MESSAGING_SENDER_ID = "xxxxxxxxxxx"
-    VITE_APP_ID="xxxxxxxxxxxxxxxxxxxxxxx"
-    VITE_MEASUREMENT_ID = "G-XXXXXXXXXXXX"
-  
-   ```
+
 
 <!-- USAGE EXAMPLES -->
 <!-- ## Usage

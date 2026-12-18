@@ -171,16 +171,6 @@
   resolved "https://registry.npmjs.org/@capacitor-community/media/-/media-9.1.0.tgz"
   integrity sha512-HTd+n2pPBE7otRqYzr09sOrAb59t/bVzCME19dVixKmDP09rxB+Mt6aj0c5AhMoKS8Jw4712r5tk+gifHTlW/Q==
 
-"@capacitor-firebase/messaging@^8.7.0":
-  version "8.7.0"
-  resolved "https://registry.npmjs.org/@capacitor-firebase/messaging/-/messaging-8.7.0.tgz"
-  integrity sha512-KOlfB8y1qNSrR/7qytpKy2scb+SUwJhrSD/rIGytUEFn7YfCBVWdDLMYGsaS9elg1Y5noAu7QX9d1FIWjo1bwg==
-
-"@capacitor-firebase/storage@^8.5.2":
-  version "8.6.0"
-  resolved "https://registry.npmjs.org/@capacitor-firebase/storage/-/storage-8.6.0.tgz"
-  integrity sha512-BoFN+oNkwVg7Rg/QIo9CqkExI9zv9XiI5nBCsgzPyDUQmN/yAwZdKqgaEV3WpGcowXY0jFEZ2A69vhDE7MmmRg==
-
 "@capacitor/android@^8.6.0":
   version "8.6.2"
   resolved "https://registry.npmjs.org/@capacitor/android/-/android-8.6.2.tgz"
@@ -4064,7 +4054,7 @@ firebase-tools@^15.37.0:
     yaml "^2.8.3"
     zod "^4.0.0"
 
-firebase@^12.19.0, firebase@^12.6.0:
+firebase@^12.19.0:
   version "12.19.0"
   resolved "https://registry.npmjs.org/firebase/-/firebase-12.19.0.tgz"
   integrity sha512-kwXCLcI0ly2lkwygkbuRx6SsX3DSO96355YrWh9SWZ5ncsxK/y5cirn3sY6nZVSiBVE++2nL6Hchzu1EB8uohQ==

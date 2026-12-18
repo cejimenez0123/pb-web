@@ -407,21 +407,7 @@ const authenticate = async (credentials) => {
     })
   }
 />
-            {/* <GoogleLogin
-              onUserSignIn={({
-                email,
-                name,
-                googleId,
-                idToken,
-              }) =>
-                dispatchLogin({
-                  email,
-                  googleId,
-                  idToken,
-                  provider: "google",
-                })
-              }
-            /> */}
+     
           </div>
         </div>
 

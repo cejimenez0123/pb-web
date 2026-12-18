@@ -15,7 +15,9 @@ import { Capacitor } from "@capacitor/core";
 import { useAlert } from "../core/useAlert";
 import initSocialLogin from "./initSocialLogin";
 import styles from "../styles/style";
-   const CLIENT_ID = import.meta.env.VITE_OAUTH2_CLIENT_ID;
+   const CLIENT_ID = import.meta.env.VITE_WEB_CLIENT_ID
+   
+  
 function GoogleLoginInner({ drive, onUserSignIn }) {
   const [bootstrapping, setBootstrapping] = useState(true);
   const [pending, setPending] = useState(false);

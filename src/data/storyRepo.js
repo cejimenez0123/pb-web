@@ -154,7 +154,7 @@ async getMyStories({
             commentable,
             type
            }=params
-         
+   
              let headers = await this.getAuthHeaders()
        const res = await axios.put(this.url+"/"+id,{
         ...params,
