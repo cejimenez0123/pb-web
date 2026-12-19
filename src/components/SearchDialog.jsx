@@ -435,6 +435,7 @@ filter.key == "profile"||filter.key == "hashtag")){
                     <div className={[styles.pageShell.body].join(" ")}>
               { personalResults.map((result) => (
   <ResultItem
+  router={router}
     searchScope={searchScope}
     key={`${result.type}:${result.objectID}`}
     result={result}
@@ -516,6 +517,7 @@ filter.key == "profile"||filter.key == "hashtag")){
       <div className={"max-w-3xl mx-auto flex gap-2 flex-col"}>
         {results.map((result) => (
           <ResultItem
+          router={router}
           searchScope={searchScope}
             key={`${result.type}:${result.objectID}`}
             result={result}

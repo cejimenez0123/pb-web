@@ -17,18 +17,33 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         FirebaseApp.configure()
         return true
     }
-
     func application(
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
+        print("[PUSH] APNs device token received")
+
         Messaging.messaging().apnsToken = deviceToken
+
+        print("[PUSH] APNs token assigned to Firebase")
 
         NotificationCenter.default.post(
             name: .capacitorDidRegisterForRemoteNotifications,
             object: deviceToken
         )
     }
+
+//    func application(
+//        _ application: UIApplication,
+//        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+//    ) {
+//        Messaging.messaging().apnsToken = deviceToken
+//
+//        NotificationCenter.default.post(
+//            name: .capacitorDidRegisterForRemoteNotifications,
+//            object: deviceToken
+//        )
+//    }
 
     func application(
         _ application: UIApplication,

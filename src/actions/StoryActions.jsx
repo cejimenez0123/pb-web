@@ -3,27 +3,58 @@ import storyRepo from "../data/storyRepo";
 import { Preferences } from "@capacitor/preferences";
 import algoliaRepo from "../data/algoliaRepo";
 
-const getStory = createAsyncThunk("story/getStory",async ({id},thunkApi)=>{
-  try{
+const getStory = createAsyncThunk(
+  "story/getStory",
+  async ({ id }, thunkApi) => {
+    try {
+      const token = (await Preferences.get({ key: "token" })).value;
 
-    let token =(await Preferences.get({key:"token"})).value
-    if(token){
-      
-     let data = await storyRepo.getStoryProtected({id:id})
-     return {story:data.story}
+      const data = token
+        ? await storyRepo.getStoryProtected({ id })
+        : await storyRepo.getStoryPublic({ id });
 
-    }else{
-  
-          let data = await storyRepo.getStoryPublic({id:id})
-        return {story:data.story}
+      if (!data?.story) {
+        return thunkApi.rejectWithValue({
+          message: "Story not found",
+          status: 404,
+        });
+      }
 
+      return { story: data.story };
     }
- }catch (error) {
+catch (error) {
   return thunkApi.rejectWithValue({
-    message: error.message,
-  })
+    message: error.response?.data?.message || error.message || "Failed to fetch story",
+    status: error.response?.status || error.status || 500,
+  });
+}
+
+
+    
   }
-})
+);
+
+// const getStory = createAsyncThunk("story/getStory",async ({id},thunkApi)=>{
+//   try{
+
+//     let token =(await Preferences.get({key:"token"})).value
+//     if(token){
+      
+//      let data = await storyRepo.getStoryProtected({id:id})
+//      return {story:data.story}
+
+//     }else{
+  
+//           let data = await storyRepo.getStoryPublic({id:id})
+//         return {story:data.story}
+
+//     }
+//  }catch (error) {
+//   return thunkApi.rejectWithValue({
+//     message: error.message,
+//   })
+//   }
+// })
 const deleteStory = createAsyncThunk(
   "pages/deleteStory",
   async ({ page }, thunkApi) => {

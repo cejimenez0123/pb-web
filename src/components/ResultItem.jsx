@@ -11,11 +11,11 @@ const TYPE_LABELS = {
   hashtag: "Hashtag",
 };
 
-  const ResultItem = ({result, index,searchScope}) => {
+  const ResultItem = ({result,router, index,searchScope}) => {
   
     const item = result?.item ?? {};
 
-const router = useIonRouter()
+
 
 
 
@@ -28,7 +28,7 @@ const router = useIonRouter()
       return;
     }
  
-    
+    console.log(result)
     let path = ""
     switch(result.type){
       case "story":
@@ -78,11 +78,7 @@ break
        {(!(searchScope=="mine") && author) ? ` · ${author}` : ""}
         </div>}
 
-        {/* {description && (
-          <p className={styles.text.metadata}>
-            {description}
-          </p>
-        )} */}
+      
       </div>
     );
   }

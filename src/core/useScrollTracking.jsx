@@ -1,45 +1,36 @@
+
 import { useEffect, useRef } from "react";
 import { sendGAEvent } from "./ga4";
 import { useIonRouter } from "@ionic/react";
 
 const DEFAULT_THRESHOLDS = [25, 50, 75, 100];
 
-const useScrollTracking = (params={
-  contentType:"page",      // "story" | "calendar" | "collection"
-  contentId:null,          // storyId, collectionId, etc.
-  authorId:null,           // optional (stories)
-  enableCompletion: false,  // ONLY true for stories
-  completionEvent:null,    // e.g. "story_read_complete"
-  thresholds:DEFAULT_THRESHOLDS,
-}) => {
+export default function useScrollTracking({
+  contentType = "page",
+  contentId = null,
+  authorId = null,
+  enableCompletion = false,
+  completionEvent = null,
+  thresholds = DEFAULT_THRESHOLDS,
+} = {}) {
+  const { routeInfo } = useIonRouter();
   const firedThresholds = useRef(new Set());
   const completionFired = useRef(false);
-  const { routeInfo } = useIonRouter();
-  let {
-  contentType,      // "story" | "calendar" | "collection"
-  contentId,          // storyId, collectionId, etc.
-  authorId,         // optional (stories)
-  enableCompletion,  // ONLY true for stories
-  completionEvent, 
-  thresholds  // e.g. "story_read_complete"
-  } = params
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      const windowHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
 
+  useEffect(() => {
+    firedThresholds.current.clear();
+    completionFired.current = false;
+
+    const handleScroll = () => {
+      const docHeight = document.documentElement.scrollHeight;
       if (!docHeight) return;
 
-      const scrollPercent = Math.round(
-        ((scrollTop + windowHeight) / docHeight) * 100
+      const percent = Math.round(
+        ((window.scrollY + window.innerHeight) / docHeight) * 100
       );
 
       thresholds.forEach((threshold) => {
-        if (
-          scrollPercent >= threshold &&
-          !firedThresholds.current.has(threshold)
-        ) {
+        if (percent >= threshold && !firedThresholds.current.has(threshold)) {
           firedThresholds.current.add(threshold);
 
           sendGAEvent("scroll_depth", {
@@ -51,11 +42,10 @@ const useScrollTracking = (params={
         }
       });
 
-      // Completion event (opt-in only)
       if (
         enableCompletion &&
         completionEvent &&
-        scrollPercent >= 100 &&
+        percent >= 100 &&
         !completionFired.current
       ) {
         completionFired.current = true;
@@ -71,9 +61,7 @@ const useScrollTracking = (params={
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, [
     contentType,
     contentId,
@@ -83,6 +71,4 @@ const useScrollTracking = (params={
     thresholds,
     routeInfo.pathname,
   ]);
-};
-
-export default useScrollTracking;
+}

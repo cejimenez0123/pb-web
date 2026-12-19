@@ -369,8 +369,7 @@ function RootRoute() {
         >
           <IonApp>
             <IonReactRouter>
-                   <PushNotificationHandler
-  isAppReady={authResolved && Boolean(currentProfile)}
+                   <PushNotificationHandler isAppReady={authResolved && Boolean(currentProfile)}
 />
 
            
@@ -749,7 +748,7 @@ function RootRoute() {
                     render={() => (
                       <PageWrapper>
                         <PageViewContainer
-                          // page={props.pageInView}
+                      
                         />
                       </PageWrapper>
                     )}

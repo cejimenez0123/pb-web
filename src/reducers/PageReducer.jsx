@@ -31,8 +31,6 @@ const initialState = {pagesInView:[],
 myPages: [],
 
 
-myStoriesLoading: false,
-
     pagination: {
     skip: 0,
     take: 20,
@@ -43,11 +41,19 @@ myStoriesLoading: false,
                       storyToCollectionList:[],
                       recommendedStories:[],
                       editingPage:null,
-                      loading:true,
+                 
                       editorHtmlContent:"",
-                      error:"",
-                      pageInView: null,
-                      pagesToBeAdded: [],
+                     currentRequestId: null,
+loading: false,
+error: null,
+pageInView: null,
+
+storyRequest: {
+  id: null,
+  loading: false,
+  error: null,
+  requestId: null,
+},                pagesToBeAdded: [],
             
                     }
 const pageSlice = createSlice({
@@ -106,15 +112,43 @@ const pageSlice = createSlice({
         })
         .addCase(getPublicStories.pending,(state)=>{
           state.loading = true
-        }).addCase(getStory.rejected,(state)=>{
-          state.loading = false
-          state.error ="  Failed to Fetch story"
-        }).addCase(getStory.fulfilled,(state,{payload})=>{
-          state.loading = false
-          state.pageInView = payload.story
-        
         })
-      
+
+
+.addCase(getStory.pending, (state, action) => {
+  state.storyRequest = {
+    id: action.meta.arg.id,
+    loading: true,
+    error: null,
+    requestId: action.meta.requestId,
+  };
+})
+.addCase(getStory.fulfilled, (state, action) => {
+  if (state.storyRequest.requestId !== action.meta.requestId) return;
+
+  state.pageInView = action.payload.story;
+
+  state.storyRequest = {
+    id: action.meta.arg.id,
+    loading: false,
+    error: null,
+    requestId: null,
+  };
+})
+.addCase(getStory.rejected, (state, action) => {
+  if (state.storyRequest.requestId !== action.meta.requestId) return;
+
+  state.storyRequest = {
+    id: action.meta.arg.id,
+    loading: false,
+    error: action.payload || {
+      message: action.error.message || "Failed to load story",
+      status: 500,
+    },
+    requestId: null,
+  };
+})
+
   
   
         .addCase(getPublicStories.fulfilled,(state,{payload})=>{
@@ -140,7 +174,9 @@ const pageSlice = createSlice({
       state.pagesInView = payload.pageList
     }
   
-      }).addCase(getProtectedProfilePages.pending,(state)=>{
+      }).addCase(setPageInView, (state, { payload }) => {
+  state.pageInView = payload;
+}).addCase(getProtectedProfilePages.pending,(state)=>{
         state.loading = true
       }).addCase(getProtectedProfilePages.fulfilled,(state,{payload})=>{
         state.loading = false
@@ -167,11 +203,6 @@ const pageSlice = createSlice({
 
       .addCase(clearEditingPage,(state)=>{
         state.editingPage =null
-      }).addCase(setPageInView,(state,{payload})=>{
-  
-      state.pageInView = payload
-
-
       }).addCase(setPageType,(state,{payload})=>{
         state.pageType  = payload
       }).addCase(setEditingPage.type,(state,{payload})=>{
@@ -199,9 +230,7 @@ let list = state?.pagesInView??[]
     (story) => story.id !== payload.id
   );
 })
-.addCase(getMyStories.pending, (state) => {
-  state.myStoriesLoading = true;
-})
+
 
 .addCase(getMyStories.fulfilled, (state, { payload }) => {
   state.loading = false;
@@ -232,15 +261,6 @@ let list = state?.pagesInView??[]
     hasMore: payload.hasMore,
   };
 })
-
-
-.addCase(getMyStories.rejected, (state) => {
-  state.myStoriesLoading = false;
-})
-
-
-
-
 .addCase(clearPagesInView.type,(state)=>{
       state.pagesInView = []
     }).addCase(removeContentByProfileId, (state, { payload }) => {
