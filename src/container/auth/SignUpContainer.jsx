@@ -39,7 +39,6 @@ import EULATERMS from "./Agreement";
 
 import { useDialog } from "../../domain/usecases/useDialog";
 import CURRENT_TERMS_VERSION from "../../core/CURRENT_TERMS_VERSION";
-import { uploadPhoto } from "../../actions/PhotoActions";
 
 const DEFAULT_PROFILE_IMAGE =
   "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_640.png";
@@ -1399,7 +1398,7 @@ router.push(Paths.terms)
 
     />
     </div>
-          <button
+          {/* <button
             type="button"
             onClick={openTerms}
             aria-pressed={agreedToTerms}
@@ -1452,38 +1451,11 @@ router.push(Paths.terms)
                 </svg>
               )}
             </span>
-                 {/* <span className="
-                block text-sm font-semibold
-                text-plumb-ink
-                dark:text-plumb-darkText
-              ">
-                {agreedToTerms
-                  ? "Terms accepted"
-                  : "Review the Terms & Conditions"}
-              </span> */}
+           
 
-            {/* <span className="min-w-0">
-              <span className="
-                block text-sm font-semibold
-                text-plumb-ink
-                dark:text-plumb-darkText
-              ">
-                {agreedToTerms
-                  ? "Terms accepted"
-                  : "Review the Terms & Conditions"}
-              </span>
 
-              <span className={`
-                mt-1 block text-xs leading-5
-                text-plumb-muted
-                dark:text-plumb-darkMuted
-              `}>
-                {agreedToTerms
-                  ? "You're all set."
-                  : "Take a look before you step inside."}
-              </span> */}
-            {/* </span> */}
-          </button>
+        
+          </button> */}
         </section>
 
         {/* SUBMIT */}
