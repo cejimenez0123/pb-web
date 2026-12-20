@@ -1398,7 +1398,7 @@ router.push(Paths.terms)
 
     />
     </div>
-          <button
+          {/* <button
             type="button"
             onClick={openTerms}
             aria-pressed={agreedToTerms}
@@ -1451,38 +1451,11 @@ router.push(Paths.terms)
                 </svg>
               )}
             </span>
-                 {/* <span className="
-                block text-sm font-semibold
-                text-plumb-ink
-                dark:text-plumb-darkText
-              ">
-                {agreedToTerms
-                  ? "Terms accepted"
-                  : "Review the Terms & Conditions"}
-              </span> */}
+           
 
-            {/* <span className="min-w-0">
-              <span className="
-                block text-sm font-semibold
-                text-plumb-ink
-                dark:text-plumb-darkText
-              ">
-                {agreedToTerms
-                  ? "Terms accepted"
-                  : "Review the Terms & Conditions"}
-              </span>
 
-              <span className={`
-                mt-1 block text-xs leading-5
-                text-plumb-muted
-                dark:text-plumb-darkMuted
-              `}>
-                {agreedToTerms
-                  ? "You're all set."
-                  : "Take a look before you step inside."}
-              </span> */}
-            {/* </span> */}
-          </button>
+        
+          </button> */}
         </section>
 
         {/* SUBMIT */}
