@@ -1,12 +1,11 @@
 
 
 
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Geolocation } from "@capacitor/geolocation";
 import { Capacitor } from "@capacitor/core";
-import { IonContent, IonLoading, useIonRouter } from "@ionic/react";
+import { IonContent, IonLoading, useIonRouter , useIonAlert} from "@ionic/react";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import {
  
@@ -14,9 +13,11 @@ import {
 
   signOutAction,
 } from "../actions/UserActions";
+
+
+import { getPhoto } from "../actions/PhotoActions.jsx";
 import { updateProfile } from "../actions/UserActions";
-import { deletePicture } from "../actions/UserActions";
-import {uploadProfilePicture  } from "../actions/ProfileActions";
+
 import { useAlert } from "../core/useAlert.jsx";
 import AlertType from "../core/AlertType.js";
 import checkResult from "../core/checkResult";
@@ -33,6 +34,8 @@ import {
 import { useDialog } from "../domain/usecases/useDialog";
 import GoogleMapSearch from "./collection/GoogleMapSearch";
 import styles from "../styles/style.js";
+import { uploadProfilePicture } from "../actions/ProfileActions.jsx";
+import usePushNotificationListener from "../domain/usecases/usePushNotificationListener.jsx";
 
 const SPRINT_SLOTS = [
   { id: "morning", label: "Morning", emoji: "🌅", time: "7:00 AM" },
@@ -131,11 +134,28 @@ async function getPosition() {
     throw err;
   }
 }
+const MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_PROFILE_PICTURE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/heic",
+  "image/heif",
+
+];
+
 
 export default function SettingsContainer() {
   const dispatch = useDispatch();
-  const router = useIonRouter();
+  const [presentAlert] = useIonAlert();
 
+const [notificationPermission, setNotificationPermission] = useState("unknown");
+const [notificationLoading, setNotificationLoading] = useState(false);
+
+const isNative = Capacitor.isNativePlatform();
+const platform = Capacitor.getPlatform();
+  const router = useIonRouter();
+const [previewUrl, setPreviewUrl] = useState(null);
   const { openDialog, closeDialog } = useDialog();
   const { showAlert } = useAlert();
   const { currentProfile } = useSelector((state) => state.users);
@@ -143,7 +163,12 @@ export default function SettingsContainer() {
   const [file, setFile] = useState(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+const photoRequestsRef = useRef(new Map());
+const showAlertRef = useRef(showAlert);
 
+useEffect(() => {
+  showAlertRef.current = showAlert;
+}, [showAlert]);
   const [form, setForm] = useState({
     username: "",
     selfStatement: "",
@@ -166,34 +191,87 @@ export default function SettingsContainer() {
     }
   }, [currentProfile, router]);
 
-  // Load profile information into the form.
-  useEffect(() => {
-    if (!currentProfile) return;
 
-    const pic = currentProfile.profilePic;
+  const storedPhotoId = currentProfile?.profilePictureId;
 
-    setForm({
-      username: currentProfile.username ?? "",
-      selfStatement: currentProfile.selfStatement ?? "",
-      isPrivate: currentProfile.isPrivate ?? false,
-      writingSprintSlots: currentProfile.writingSprintSlots ?? [],
-      profilePicture: pic ?? "",
-      location: {
-        latitude: currentProfile.location?.latitude ?? null,
-        longitude: currentProfile.location?.longitude ?? null,
-        city: currentProfile.location?.city ?? "",
-      },
-    });
+useEffect(() => {
+  let cancelled = false;
+  let objectUrl = null;
 
-    if (pic) {
-      setPictureUrl(
-        pic.includes("http") ? pic : Enviroment.imageProxy(pic)
-      );
-    } else {
+  const loadPhoto = async () => {
+    if (!storedPhotoId) {
       setPictureUrl(DEFAULT_PICTURE);
+      return;
     }
-  }, [currentProfile]);
 
+    try {
+      let request = photoRequestsRef.current.get(storedPhotoId);
+
+      if (!request) {
+        request = dispatch(
+          getPhoto({ id: storedPhotoId })
+        ).unwrap();
+
+        photoRequestsRef.current.set(storedPhotoId, request);
+      }
+
+      const result = await request;
+
+      if (cancelled) return;
+
+      if (!result?.blob) {
+        throw new Error(
+          "The Photo response did not contain an image."
+        );
+      }
+
+      objectUrl = URL.createObjectURL(result.blob);
+      setPictureUrl(objectUrl);
+
+    } catch (error) {
+      photoRequestsRef.current.delete(storedPhotoId);
+
+      if (!cancelled) {
+        console.error("Unable to load profile picture:", error);
+
+        setPictureUrl(DEFAULT_PICTURE);
+
+        showAlertRef.current({
+          message:
+            error?.message ||
+            "Unable to load your profile picture.",
+          type: AlertType.error,
+        });
+      }
+    }
+  };
+
+  loadPhoto();
+
+  return () => {
+    cancelled = true;
+
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+}, [storedPhotoId, dispatch]);
+useEffect(() => {
+  if (!currentProfile) return;
+
+  setForm({
+    username: currentProfile.username ?? "",
+    selfStatement: currentProfile.selfStatement ?? "",
+    isPrivate: currentProfile.isPrivate ?? false,
+    writingSprintSlots: currentProfile.writingSprintSlots ?? [],
+    profilePicture: currentProfile.profilePic ?? "",
+    location: {
+      latitude: currentProfile.location?.latitude ?? null,
+      longitude: currentProfile.location?.longitude ?? null,
+      city: currentProfile.location?.city ?? "",
+    },
+  });
+}, [currentProfile]);
   // Update a top-level form field.
   const handleChange = (key, value) => {
     setForm((prev) => ({
@@ -216,6 +294,40 @@ export default function SettingsContainer() {
     });
   };
 
+useEffect(() => {
+  refreshNotificationPermission();
+}, [isNative]);
+
+const showNotificationSettingsInstructions = async () => {
+  const steps =
+    platform === "ios"
+      ? [
+          "Open your device's Settings.",
+          "Find Plumbum under Apps.",
+          "Tap Notifications.",
+          "Turn on Allow Notifications."
+        ]
+      : [
+          "Open your device's Settings.",
+          "Go to Apps and select Plumbum.",
+          "Tap Notifications.",
+          "Turn on Allow notifications."
+        ];
+
+  await presentAlert({
+    header: "Enable Plumbum Notifications",
+    message:
+      "To receive notifications, enable them in your device settings:\n\n" +
+      steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
+    buttons: ["Got it"]
+  });
+};
+const {requestPushPermission}=usePushNotificationListener()
+const handleEnableNotifications = async () => {
+  if (!isNative || notificationLoading) return;
+
+requestPushPermission()
+};
   // Use the device's current location.
   const handleUseCurrentLocation = async () => {
     setLocationLoading(true);
@@ -244,91 +356,119 @@ export default function SettingsContainer() {
       setLocationLoading(false);
     }
   };
+const handleImage = (event) => {
+  const selected = event.target.files?.[0];
 
-  // Validate and preview a profile image.
-  const handleImage = (event) => {
-    const selected = event.target.files?.[0];
+  if (!selected) return;
 
-    if (!selected) return;
+  const input = event.target;
 
-    if (!selected.type.startsWith("image/")) {
-      showAlert({
-        message: "Upload a valid image.",
-        type: AlertType.error,
-      });
+  const reject = (message) => {
+    input.value = "";
 
-      event.target.value = "";
-      return;
-    }
-
-    setFile(selected);
-    setPictureUrl(URL.createObjectURL(selected));
+    showAlert({
+      message,
+      type: AlertType.error,
+    });
   };
+
+  if (!selected.size) {
+    reject("The selected image is empty.");
+    return;
+  }
+
+  if (selected.size > MAX_PROFILE_PICTURE_SIZE) {
+    reject("Your image is too large. Please choose an image smaller than 5 MB.");
+    return;
+  }
+
+  if (!ALLOWED_PROFILE_PICTURE_TYPES.includes(selected.type)) {
+    reject("Unsupported image format. Please use JPEG, PNG, HEIC, HEIF, or SVG.");
+    return;
+  }
+
+ const nextPreview = URL.createObjectURL(selected);
+
+setPreviewUrl(nextPreview);
+setFile(selected);
+setPictureUrl(nextPreview);
+
+  
+};
+useEffect(() => {
+  return () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+  };
+}, [previewUrl]);
+
 const handleSubmit = async () => {
   if (!currentProfile || saving) return;
 
   setSaving(true);
 
+  let pictureUploaded = false;
+
   try {
-    let profilePictureId = currentProfile.profilePictureId;
-
-    // Upload replacement picture.
     if (file) {
-      const upload = await dispatch(
-        uploadPhoto({
-          file,
-          purpose: "profile",
-        })
-      ).unwrap();
+  const upload = await dispatch(
+    uploadProfilePicture({ file })
+  ).unwrap();
 
-      if (!upload?.photoId) {
-        throw new Error("Image upload did not return a valid Photo ID.");
-      }
+  if (!upload?.photo?.id) {
+    throw new Error("Invalid profile picture upload response.");
+  }
 
-      profilePictureId = upload.photoId;
-    }
+  pictureUploaded = true;
 
-    // Persist profile changes.
-    const result = await dispatch(
-      updateProfile({
-        profile: currentProfile,
-        username: form.username,
-        profilePictureId,
-        writingSprintSlots: form.writingSprintSlots,
-        selfStatement: form.selfStatement,
-        privacy: form.isPrivate,
-        location: form.location,
-      })
-    ).unwrap();
+  // The upload fulfilled reducer updates currentProfile.
+  // The getPhoto effect will load the saved picture.
 
-    if (!result?.profile) {
-      throw new Error("Profile update failed.");
-    }
-
-    setForm((prev) => ({
-      ...prev,
-      profilePicture: null,
-    }));
-
-    setFile(null);
+  setFile(null);
+  setPreviewUrl(null);
+}
+const result = await dispatch(
+  updateProfile({
+    username: form.username,
+    writingSprintSlots: form.writingSprintSlots,
+    selfStatement: form.selfStatement,
+    privacy: form.isPrivate,
+    location: form.location,
+  })
+).unwrap();
 
     showAlert({
-      message: "Profile updated",
+      message: pictureUploaded
+        ? "Profile picture and profile details updated!"
+        : "Profile updated successfully!",
       type: AlertType.success,
     });
+
+    console.log("Profile update response:", result);
 
   } catch (err) {
     console.error("Profile update failed:", err);
 
+    const message =
+      err?.message ||
+      "Unable to update your profile.";
+
     showAlert({
-      message: err?.message || "Update failed",
+      message: pictureUploaded
+        ? `Your picture was updated, but your other profile changes failed: ${message}`
+        : message,
       type: AlertType.error,
     });
+
   } finally {
     setSaving(false);
   }
 };
-  const handleShowBlocked = () => {
+
+
+
+const handleShowBlocked = () => {
     openDialog({
       title: "Blocked Users",
       text: () => (
@@ -340,8 +480,8 @@ const handleSubmit = async () => {
       disagree: () => closeDialog(),
     });
 
-    dispatch(fetchBlockedProfiles()).then((res) => {
-      checkResult(
+    dispatch(fetchBlockedProfiles()).then(async(res) => {
+   await   checkResult(
         res,
         () => {
           const list = res?.payload?.blockedProfiles || [];
@@ -442,8 +582,8 @@ const handleSubmit = async () => {
       text: `Unblock @${username || "this user"}?`,
       agreeText: "Unblock",
       agree: () => {
-        dispatch(unblockProfile(blockedProfileId)).then((res) => {
-          checkResult(
+        dispatch(unblockProfile(blockedProfileId)).then(async(res) => {
+        await  checkResult(
             res,
             () => {
               showAlert({
@@ -466,40 +606,45 @@ const handleSubmit = async () => {
       disagree: () => closeDialog(),
     });
   };
+const handleDelete = () => {
+  openDialog({
+    title: "Delete account?",
+    text: "Your account will be scheduled for permanent deletion in 7 days. You can cancel the request by signing back in before then.",
+    agreeText: "Delete account",
+    agree: async () => {
+      try {
+        const res = await dispatch(deleteUserAccounts());
 
-  // Delete account.
-  const handleDelete = () => {
-    openDialog({
-      title: "Delete account?",
-      text: "This cannot be undone.",
-      agreeText: "Delete",
-      agree: () => {
-        dispatch(deleteUserAccounts()).then((res) => {
-          checkResult(
-            res,
-            () => {
-              showAlert({
-                message: "Account deleted",
-                type: AlertType.success,
-              });
+       await checkResult(
+          res,
+          () => {
+            router.push(Paths.login);
 
-              router.push(Paths.login);
-            },
-            (err) => {
-              showAlert({
-                message: err.message,
-                type: AlertType.error,
-              });
-            }
-          );
+            showAlert({
+              message:
+                "Your account is scheduled for deletion in 7 days. You can cancel this request by signing back in before the deletion date.",
+              type: AlertType.success,
+            });
+            closeDialog()
+          },
+          (err) => {
+            showAlert({
+              message: err.message || "Unable to request account deletion.",
+              type: AlertType.error,
+            });
+          }
+        );
+      } catch (err) {
+        showAlert({
+          message: err.message || "Unable to request account deletion.",
+          type: AlertType.error,
         });
-      },
-      disagreeText: "Cancel",
-      disagree: () => closeDialog(),
-    });
-  };
-
-  // Sign out of the app.
+      }
+    },
+    disagreeText: "Cancel",
+    disagree: () => closeDialog(),
+  });
+};
   const handleLogout = async () => {
     try {
       await SocialLogin.logout({ provider: "google" });
@@ -508,8 +653,8 @@ const handleSubmit = async () => {
       console.warn("Social login logout:", err);
     }
 
-    dispatch(signOutAction({ profile: currentProfile })).then((res) => {
-      checkResult(
+    dispatch(signOutAction({ profile: currentProfile })).then(async(res) => {
+     await checkResult(
         res,
         () => router.push(Paths.login),
         (err) =>
@@ -635,8 +780,8 @@ const handleSubmit = async () => {
               <input
                 id="settings-picture"
                 type="file"
-                accept=".jpg,.jpeg,.png,.svg,image/jpeg,image/png"
-
+                
+accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
                 className="
                   file-input file-input-bordered  w-[80%] mx-auto 
                   border-plumb-borderStrong
@@ -766,7 +911,78 @@ const handleSubmit = async () => {
               }
             />
           </div>
+{/* Notifications */}
+<section
+  className="
+    space-y-3 rounded-xl border p-4
+    border-plumb-borderStrong bg-plumb-surface
+    dark:border-plumb-darkBorderStrong
+    dark:bg-plumb-dark-elevated
+  "
+>
+  <div>
+    <h3 className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
+      Notifications
+    </h3>
 
+    <p className="mt-1 text-sm leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
+      Stay updated on your application, community activity, and Plumbum.
+    </p>
+  </div>
+
+  {!isNative ? (
+    <p className="text-sm text-plumb-muted dark:text-plumb-darkMuted">
+      Push notifications are available in the Plumbum mobile app.
+    </p>
+  ) : (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-plumb-text dark:text-plumb-darkText">
+          Notification permission
+        </span>
+
+        <span
+          className={`
+            text-sm font-medium
+            ${
+              notificationPermission === "granted"
+                ? "text-plumb-mint"
+                : "text-plumb-muted dark:text-plumb-darkMuted"
+            }
+          `}
+        >
+          {notificationPermission === "granted"
+            ? "Enabled"
+            : notificationPermission === "unknown"
+              ? "Checking..."
+              : "Not enabled"}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleEnableNotifications}
+        disabled={notificationLoading}
+        className={`
+          btn w-full rounded-xl
+          border-plumb-borderStrong
+          bg-plumb-surface text-plumb-text
+          hover:bg-plumb-elevated
+          dark:border-plumb-darkBorderStrong
+          dark:bg-plumb-dark-surface
+          dark:text-plumb-darkText
+          ${BUTTON_FOCUS}
+        `}
+      >
+        {notificationLoading
+          ? "Enabling..."
+          : notificationPermission === "granted"
+            ? "Refresh Notification Registration"
+            : "Enable Notifications"}
+      </button>
+    </>
+  )}
+</section>
           {/* Writing Windows */}
           <fieldset className="form-control space-y-3">
             <legend className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
