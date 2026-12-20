@@ -1,10 +1,9 @@
 
-import RoomSectionHeading from "./RoomSectionHeading";
 import EmptyState from "../general/EmptyState";
 // import styles from "../../styles/style";
 import styles from "../../styles/style";
 import ProfileCircle from "../profile/ProfileCircle";
-
+import RoomSectionHeading from "./RoomSectionHeading";
 function MemberTab({ collection }) {
   const ownerId = collection?.profile?.id;
 

@@ -1,7 +1,6 @@
 
 import {
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,23 +11,23 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";
-
+import ProfileCircle from "../../components/profile/ProfileCircle.jsx";
 import ErrorBoundary from "../../ErrorBoundary";
 
 import {
   addCollectionListToCollection,
   deleteCollectionFromCollection,
   fetchCollection,
-  fetchCollectionProtected,
   fetchCollectionFeed,
+  fetchCollectionProtected,
+
 } from "../../actions/CollectionActions";
+
 import {
   deleteCollectionRole,
   postCollectionRole,
-  fetchCollectionAccess,
 } from "../../actions/RoleActions";
 
-import CollectionAccessButton from "../../components/collection/CollectionAccessButton.jsx";
 import {
   postCollectionHistory,
 } from "../../actions/HistoryActions.js";
@@ -46,13 +45,8 @@ import checkResult from "../../core/checkResult.js";
 import computePermissions from "../../core/compusePermissions.jsx";
 import useScrollTracking from "../../core/useScrollTracking.jsx";
 
-import { useLocation } from "react-router-dom";
-import {
-  useIonRouter,
-  useIonViewWillEnter,
-  useIonViewWillLeave,
-  IonContent,
-} from "@ionic/react";
+
+import { IonContent, useIonRouter } from "@ionic/react";
 
 import RoomPreview from "../../components/room/RoomPreview.jsx";
 import styles from "../../styles/style.js";
@@ -63,9 +57,9 @@ import InsideRoom from "../../components/collection/InsideRoom.jsx";
 import { Capacitor } from "@capacitor/core";
 import grabId from "../../core/grabId.jsx";
 import { useMediaQuery } from "react-responsive";
-import CollectionFeed from "../../components/collection/CollectionFeed.jsx";
 import MemberTab from "../../components/room/MemberTab.jsx";
-import ExploreList from "../../components/collection/ExploreList.jsx";
+import RoomSectionHeading from "../../components/room/RoomSectionHeading.jsx";
+import CollectionFeed from "../../components/collection/CollectionFeed.jsx";
 
 // ---------------------------------------------------------
 // Layout
@@ -76,12 +70,7 @@ const TABS = {
   ABOUT: "about"
  
 };
-function getSortedCollectionPages(collection) {
-  return [...(collection?.storyIdList ?? [])]
-    .filter((item) => item?.story)
-    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-    .map((item) => item.story);
-}
+
 
  const tabs = [
       { key: TABS.INSIDE, label: "inside" },
@@ -113,9 +102,10 @@ const PRIMARY_BUTTON =
 // ---------------------------------------------------------
 
 export default function CollectionContainer() {
-const isNative = Capacitor.isNativePlatform()
+
 const id = grabId(location.pathname)
 const colId = id
+const isNative = Capacitor.isNativePlatform()
   const dispatch = useDispatch();
 const router = useIonRouter()
   const { showAlert } = useAlert();
@@ -128,96 +118,30 @@ const router = useIonRouter()
   const collection = useSelector(
     (state) => state.books.collectionInView
   );
- 
+let works = []
+let rooms = []
+if(collection.storyIdList || collection.childCollections){
+works = collection?.storyIdList?.map(s=>s?.story)
+let rooms = collection?.childColletions?.map(t=>t?.childCollection)??[]
+}
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [tab, setTab] = useState(TABS.INSIDE);
+  const [bookmarkLoading, setBookmarkLoading] = useState(false);
+
+  const actionLock = useRef(false);
+  const sentHistoryRef = useRef(null);
+
+  // -------------------------------------------------------
+  // Verify that the Redux collection belongs to this route
+  // -------------------------------------------------------
+
   const isCurrentCollection =
     Boolean(
       id &&
       collection?.id != null &&
       String(collection.id) === String(id)
     );
-let works = []
-let rooms = []
-useEffect(() => {
-  if (
-    !activeRef.current ||
-    !currentProfile?.id ||
-    !isCurrentCollection ||
-    !collection?.id
-  ) {
-    return;
-  }
-
-  const historyKey = `${currentProfile.id}:${collection.id}`;
-
-  if (sentHistoryRef.current === historyKey) {
-    return;
-  }
-
-  sentHistoryRef.current = historyKey;
-
-  dispatch(
-    postCollectionHistory({
-      profile: currentProfile,
-      collection,
-    })
-  );
-}, [
-  currentProfile?.id,
-  collection?.id,
-  id,
-  isCurrentCollection,
-  dispatch,
-]);
-useEffect(() => {
-  if (
-    !activeRef.current ||
-    !collection?.id ||
-    String(collection.id) !== String(id)
-  ) {
-    return;
-  }
-
-  dispatch(
-    setPagesInView({
-      pages: getSortedCollectionPages(collection),
-    })
-  );
-}, [collection, id, dispatch]);
-// useEffect(() => {
-//   if (
-//     !collection?.id ||
-//     String(collection.id) !== String(id)
-//   ) {
-//     return;
-//   }
-
-//   const sortedPages = [
-//     ...(collection?.storyIdList ?? []),
-//   ]
-//     .filter((item) => item?.story)
-//     .sort(
-//       (a, b) => (a.index ?? 0) - (b.index ?? 0)
-//     )
-//     .map((item) => item?.story);
-
-//   dispatch(setPagesInView({ pages: sortedPages }));
-// }, [collection, id, dispatch]);
-const [loading, setLoading] = useState(true);
-const [loadError, setLoadError] = useState(false);
-const [accessData, setAccessData] = useState(null);
-const [accessDenied, setAccessDenied] = useState(false);
-
-const [tab, setTab] = useState(TABS.INSIDE);
-const [bookmarkLoading, setBookmarkLoading] = useState(false);
-
-  const actionLock = useRef(false);
-  const sentHistoryRef = useRef(null);
-const requestRef = useRef(0);
-const activeRef = useRef(false);
-  // -------------------------------------------------------
-  // Verify that the Redux collection belongs to this route
-  // -------------------------------------------------------
-
 
   // -------------------------------------------------------
   // Permissions
@@ -247,262 +171,105 @@ const activeRef = useRef(false);
       ],
     }
   );
-
+// const [following,setFollowing]=useState(!!role)
   // -------------------------------------------------------
   // Load collection
   // -------------------------------------------------------
-useIonViewWillEnter(() => {
-  activeRef.current = true;
 
-  const requestId = ++requestRef.current;
-
-  const isRequestCurrent = () =>
-    activeRef.current &&
-    requestRef.current === requestId;
-
-  const loadCollection = async () => {
+  useEffect(() => {
     if (!id) {
-      setLoadError(true);
       setLoading(false);
+      setLoadError(true);
       return;
     }
 
-    setLoading(true);
-    setLoadError(false);
-    setAccessDenied(false);
-    setAccessData(null);
+    let cancelled = false;
 
-    // Avoid displaying stories from a previously visited room.
-    dispatch(setPagesInView({ pages: [] }));
-
-    try {
-      let payload;
-
-      if (currentProfile?.id) {
-        try {
-          payload = await dispatch(
-            fetchCollectionProtected({ id })
-          ).unwrap();
-        } catch (protectedError) {
-          if (!isRequestCurrent()) return;
-
-          // The full room may be private. Check access metadata.
-          try {
-            const metadata = await dispatch(
-              fetchCollectionAccess({
-                collectionId: id,
-              })
-            ).unwrap();
-
-            if (!isRequestCurrent()) return;
-
-            const accessCollection = metadata?.collection;
-            const existingRole = metadata?.role;
-
-            const canAccess =
-              metadata?.isOwner === true ||
-              existingRole?.approved === true;
-
-            if (
-              accessCollection?.id &&
-              accessCollection.isPrivate === true &&
-              !canAccess
-            ) {
-              setAccessData(metadata);
-              setAccessDenied(true);
-              setLoading(false);
-              return;
-            }
-          } catch (accessError) {
-            if (!isRequestCurrent()) return;
-
-            console.error(
-              "Unable to retrieve collection access:",
-              accessError
-            );
-          }
-
-          if (!isRequestCurrent()) return;
-
-          console.error(
-            "Protected collection load failed:",
-            protectedError
-          );
-
-          throw protectedError;
-        }
-      } else {
-        payload = await dispatch(
-          fetchCollection({ id })
-        ).unwrap();
-      }
-
-      if (!isRequestCurrent()) return;
-
-      const col = payload?.collection;
-
-      if (!col) {
-        setLoadError(true);
-        setLoading(false);
-        return;
-      }
-
-      dispatch(
-        setPagesInView({
-          pages: getSortedCollectionPages(col),
-        })
-      );
-
+    async function loadCollection() {
+      setLoading(true);
       setLoadError(false);
-      setLoading(false);
-    } catch (error) {
-      if (!isRequestCurrent()) return;
 
-      console.error("Collection load failed:", error);
+      try {
+        const action = currentProfile?.id
+  ? fetchCollectionProtected({ id })
+  : fetchCollection({ id });
 
-      setLoadError(true);
-      setLoading(false);
+const result = await dispatch(action);
 
-      showAlert({
-        message:
-          error?.message ||
-          "We couldn't load this room. Please try again.",
-        type: AlertType.error,
-      });
-    }
-  };
+if (cancelled) return;
 
-  loadCollection();
-}, [id, dispatch, currentProfile?.id]);
-
-useIonViewWillLeave(() => {
-  activeRef.current = false;
-
-  // Any outstanding request is now obsolete.
-  requestRef.current += 1;
-});
-const handleAccessChange = async ({ status, role }) => {
-  setAccessData((previous) => {
-    if (!previous) return previous;
-
-    return {
-      ...previous,
-      role: role ?? previous.role,
-    };
-  });
-
-  if (status !== "approved" || !activeRef.current) return;
-
-  const requestId = ++requestRef.current;
-
-  const isRequestCurrent = () =>
-    activeRef.current &&
-    requestRef.current === requestId;
-
-  setAccessDenied(false);
-  setLoading(true);
-  setLoadError(false);
-
-  try {
-    const payload = await dispatch(
-      fetchCollectionProtected({ id })
-    ).unwrap();
-
-    if (!isRequestCurrent()) return;
-
+checkResult(
+  result,
+  (payload) => {
     const col = payload?.collection;
 
     if (!col) {
       setLoadError(true);
+      setLoading(false);
       return;
     }
 
-    dispatch(
-      setPagesInView({
-        pages: getSortedCollectionPages(col),
-      })
-    );
+    const sortedPages = [...(col.storyIdList ?? [])]
+      .filter((item) => item?.story)
+      .sort(
+        (a, b) => (a.index ?? 0) - (b.index ?? 0)
+      )
+      .map((item) => item.story);
 
-    setLoadError(false);
-    setAccessDenied(false);
-    setAccessData(null);
-  } catch (error) {
-    if (!isRequestCurrent()) return;
+    dispatch(setPagesInView({ pages: sortedPages }));
 
-    console.error(
-      "Unable to load approved collection:",
-      error
-    );
-
-    setAccessDenied(true);
-    setLoadError(false);
+    setLoading(false);
+  },
+  (error) => {
+    setLoadError(true);
+    setLoading(false);
 
     showAlert({
       message:
-        "Your access was approved, but the room couldn't be loaded yet.",
+        error?.status === 403
+          ? "You do not have permission to view this room."
+          : error?.message ||
+            error ||
+            "Failed to load this room.",
       type: AlertType.error,
     });
-  } finally {
-    if (isRequestCurrent()) {
-      setLoading(false);
-    }
   }
-};
-// const handleAccessChange = ({ status, role }) => {
-//   setAccessData((previous) => {
-//     if (!previous) return previous;
+);
+      }
+  
 
-//     return {
-//       ...previous,
-//       role: role ?? previous.role,
-//     };
-//   });
+       catch (error) {
+        if (cancelled) return;
 
-//   if (status === "approved") {
-//     setAccessDenied(false);
-//     setLoading(true);
+        setLoadError(true);
+        setLoading(false);
 
-//     dispatch(fetchCollectionProtected({ id }))
-//       .unwrap()
-//       .then((payload) => {
-//         const col = payload?.collection;
+        showAlert({
+          message:
+            error?.message ||
+            "Unexpected error occurred.",
+          type: AlertType.error,
+        });
+      }
+    }
 
-//         if (!col) {
-//           setLoadError(true);
-//           return;
-//         }
+    loadCollection();
 
-//         const sortedPages = [...(col.storyIdList ?? [])]
-//           .filter((item) => item?.story)
-//           .sort(
-//             (a, b) => (a.index ?? 0) - (b.index ?? 0)
-//           )
-//           .map((item) => item.story);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, currentProfile?.id]);
 
-//         dispatch(setPagesInView({ pages: sortedPages }));
-//         setLoadError(false);
-//       })
-//       .catch((error) => {
-//         console.error(
-//           "Unable to load approved collection:",
-//           error
-//         );
+  // -------------------------------------------------------
+  // Clear stale lists when changing rooms
+  // -------------------------------------------------------
 
-//         setAccessDenied(true);
-//         setLoadError(false);
-
-//         showAlert({
-//           message:
-//             "Your access was approved, but the room couldn't be loaded yet.",
-//           type: AlertType.error,
-//         });
-//       })
-//       .finally(() => {
-//         setLoading(false);
-//       });
-//   }
-// };
-
+useEffect(() => {
+  dispatch(setPagesInView({ pages: [] }));
+}, [id, dispatch]);
+  // -------------------------------------------------------
+  // Home / Archive system rooms
+  // -------------------------------------------------------
 
   const homeCol = useMemo(() => {
     const profileCollections =
@@ -657,7 +424,7 @@ const handleFollow = async () => {
       })
     );
 
- await checkResult(
+    checkResult(
       result,
       () => {
         showAlert({
@@ -715,7 +482,7 @@ const handleUnfollow = async () => {
       })
     );
 
-    await checkResult(
+    checkResult(
       result,
       () => {
         showAlert({
@@ -744,14 +511,6 @@ const handleUnfollow = async () => {
   }
 };
 
-
-
-  // -------------------------------------------------------
-  // Save / unsave Archive
-  // -------------------------------------------------------
-// -------------------------------------------------------
-// Save / remove from Home or Archive
-// -------------------------------------------------------
  const isDesktop = useMediaQuery({
     query: "(min-width: 1200px)",
   });
@@ -798,7 +557,7 @@ const updateCollectionLocation = async (destination) => {
       );
     }
 
-   await checkResult(
+    checkResult(
       result,
       () => {
         showAlert({
@@ -836,6 +595,843 @@ const handleBookmark = () =>
 
 const handleArchive = () =>
   updateCollectionLocation("archive");
+// import {
+//   useEffect,
+//   useLayoutEffect,
+//   useMemo,
+//   useRef,
+//   useState,
+// } from "react";
+
+// import { useDispatch, useSelector } from "react-redux";
+
+
+// import { useAlert } from "../../core/useAlert.jsx";
+// import AlertType from "../../core/AlertType.js";
+
+// import ErrorBoundary from "../../ErrorBoundary";
+
+// import {
+//   addCollectionListToCollection,
+//   deleteCollectionFromCollection,
+//   fetchCollection,
+//   fetchCollectionProtected,
+//   fetchCollectionFeed,
+// } from "../../actions/CollectionActions";
+// import {
+//   deleteCollectionRole,
+//   postCollectionRole,
+//   fetchCollectionAccess,
+// } from "../../actions/RoleActions";
+
+// import CollectionAccessButton from "../../components/collection/CollectionAccessButton.jsx";
+// import {
+//   postCollectionHistory,
+// } from "../../actions/HistoryActions.js";
+
+// import {
+//   setPagesInView,
+// } from "../../actions/PageActions.jsx";
+
+// import {
+//   RoleType,
+// } from "../../core/constants";
+
+// import Paths from "../../core/paths.js";
+// import checkResult from "../../core/checkResult.js";
+// import computePermissions from "../../core/compusePermissions.jsx";
+// import useScrollTracking from "../../core/useScrollTracking.jsx";
+
+// import { useLocation } from "react-router-dom";
+// import {
+//   useIonRouter,
+//   useIonViewWillEnter,
+//   useIonViewWillLeave,
+//   IonContent,
+// } from "@ionic/react";
+
+// import RoomPreview from "../../components/room/RoomPreview.jsx";
+// import styles from "../../styles/style.js";
+// import TabBar from "../../components/TabBar.jsx";
+// import PlumbHead from "../head.jsx";
+// import PlumbButton from "../../components/profile/FollowButton.jsx";
+// import InsideRoom from "../../components/collection/InsideRoom.jsx";
+// import { Capacitor } from "@capacitor/core";
+// import grabId from "../../core/grabId.jsx";
+// import { useMediaQuery } from "react-responsive";
+// import CollectionFeed from "../../components/collection/CollectionFeed.jsx";
+// import MemberTab from "../../components/room/MemberTab.jsx";
+// import ExploreList from "../../components/collection/ExploreList.jsx";
+
+// // ---------------------------------------------------------
+// // Layout
+// // ---------------------------------------------------------
+// const TABS = {
+//   INSIDE: "inside",
+//   MEMBERS: "members",
+//   ABOUT: "about"
+ 
+// };
+// function getSortedCollectionPages(collection) {
+//   return [...(collection?.storyIdList ?? [])]
+//     .filter((item) => item?.story)
+//     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+//     .map((item) => item.story);
+// }
+
+//  const tabs = [
+//       { key: TABS.INSIDE, label: "inside" },
+//        { key: TABS.MEMBERS, label: "members" },
+//    { key: TABS.ABOUT, label: "about" },
+   
+
+ 
+   
+//   ];
+// const PAGE =""
+
+// const SECTION =""
+
+// const BUTTON = styles.button.base
+
+// const SECONDARY_BUTTON =
+//   `${styles.button.secondary} px-6 py-3 ${BUTTON}`;
+
+// const PRIMARY_BUTTON =
+//   `${styles.button.primary} px-6 py-3 ${BUTTON}`;
+
+
+
+
+
+// // ---------------------------------------------------------
+// // Main page
+// // ---------------------------------------------------------
+
+// export default function CollectionContainer() {
+// const isNative = Capacitor.isNativePlatform()
+// const id = grabId(location.pathname)
+// const colId = id
+//   const dispatch = useDispatch();
+// const router = useIonRouter()
+//   const { showAlert } = useAlert();
+
+//   const currentProfile = useSelector(
+//     (state) => state.users.currentProfile
+//   );
+
+
+//   const collection = useSelector(
+//     (state) => state.books.collectionInView
+//   );
+ 
+//   const isCurrentCollection =
+//     Boolean(
+//       id &&
+//       collection?.id != null &&
+//       String(collection.id) === String(id)
+//     );
+// let works = []
+// let rooms = []
+// useEffect(() => {
+//   if (
+//     !activeRef.current ||
+//     !currentProfile?.id ||
+//     !isCurrentCollection ||
+//     !collection?.id
+//   ) {
+//     return;
+//   }
+
+//   const historyKey = `${currentProfile.id}:${collection.id}`;
+
+//   if (sentHistoryRef.current === historyKey) {
+//     return;
+//   }
+
+//   sentHistoryRef.current = historyKey;
+
+//   dispatch(
+//     postCollectionHistory({
+//       profile: currentProfile,
+//       collection,
+//     })
+//   );
+// }, [
+//   currentProfile?.id,
+//   collection?.id,
+//   id,
+//   isCurrentCollection,
+//   dispatch,
+// ]);
+// useEffect(() => {
+//   if (
+//     !activeRef.current ||
+//     !collection?.id ||
+//     String(collection.id) !== String(id)
+//   ) {
+//     return;
+//   }
+
+//   dispatch(
+//     setPagesInView({
+//       pages: getSortedCollectionPages(collection),
+//     })
+//   );
+// }, [collection, id, dispatch]);
+// // useEffect(() => {
+// //   if (
+// //     !collection?.id ||
+// //     String(collection.id) !== String(id)
+// //   ) {
+// //     return;
+// //   }
+
+// //   const sortedPages = [
+// //     ...(collection?.storyIdList ?? []),
+// //   ]
+// //     .filter((item) => item?.story)
+// //     .sort(
+// //       (a, b) => (a.index ?? 0) - (b.index ?? 0)
+// //     )
+// //     .map((item) => item?.story);
+
+// //   dispatch(setPagesInView({ pages: sortedPages }));
+// // }, [collection, id, dispatch]);
+// const [loading, setLoading] = useState(true);
+// const [loadError, setLoadError] = useState(false);
+// const [accessData, setAccessData] = useState(null);
+// const [accessDenied, setAccessDenied] = useState(false);
+
+// const [tab, setTab] = useState(TABS.INSIDE);
+// const [bookmarkLoading, setBookmarkLoading] = useState(false);
+
+//   const actionLock = useRef(false);
+//   const sentHistoryRef = useRef(null);
+// const requestRef = useRef(0);
+// const activeRef = useRef(false);
+//   // -------------------------------------------------------
+//   // Verify that the Redux collection belongs to this route
+//   // -------------------------------------------------------
+
+
+//   // -------------------------------------------------------
+//   // Permissions
+//   // -------------------------------------------------------
+
+//   const {
+//     canSee,
+//     canAdd,
+//     canEdit,
+//     role,
+//   } = computePermissions(
+//     collection,
+//     currentProfile,
+//     {
+//       getAccessList: (c) => c?.roles ?? [],
+//       getAccessRole: (r) => r.role,
+//       isPrivate: (c) => c?.isPrivate,
+//       isOpen: (c) => c?.isOpenCollaboration,
+
+//       canWriteRoles: [
+//         RoleType.writer,
+//         RoleType.editor,
+//       ],
+
+//       canEditRoles: [
+//         RoleType.editor,
+//       ],
+//     }
+//   );
+
+//   // -------------------------------------------------------
+//   // Load collection
+//   // -------------------------------------------------------
+// useIonViewWillEnter(() => {
+//   activeRef.current = true;
+
+//   const requestId = ++requestRef.current;
+
+//   const isRequestCurrent = () =>
+//     activeRef.current &&
+//     requestRef.current === requestId;
+
+//   const loadCollection = async () => {
+//     if (!id) {
+//       setLoadError(true);
+//       setLoading(false);
+//       return;
+//     }
+
+//     setLoading(true);
+//     setLoadError(false);
+//     setAccessDenied(false);
+//     setAccessData(null);
+
+//     // Avoid displaying stories from a previously visited room.
+//     dispatch(setPagesInView({ pages: [] }));
+
+//     try {
+//       let payload;
+
+//       if (currentProfile?.id) {
+//         try {
+//           payload = await dispatch(
+//             fetchCollectionProtected({ id })
+//           ).unwrap();
+//         } catch (protectedError) {
+//           if (!isRequestCurrent()) return;
+
+//           // The full room may be private. Check access metadata.
+//           try {
+//             const metadata = await dispatch(
+//               fetchCollectionAccess({
+//                 collectionId: id,
+//               })
+//             ).unwrap();
+
+//             if (!isRequestCurrent()) return;
+
+//             const accessCollection = metadata?.collection;
+//             const existingRole = metadata?.role;
+
+//             const canAccess =
+//               metadata?.isOwner === true ||
+//               existingRole?.approved === true;
+
+//             if (
+//               accessCollection?.id &&
+//               accessCollection.isPrivate === true &&
+//               !canAccess
+//             ) {
+//               setAccessData(metadata);
+//               setAccessDenied(true);
+//               setLoading(false);
+//               return;
+//             }
+//           } catch (accessError) {
+//             if (!isRequestCurrent()) return;
+
+//             console.error(
+//               "Unable to retrieve collection access:",
+//               accessError
+//             );
+//           }
+
+//           if (!isRequestCurrent()) return;
+
+//           console.error(
+//             "Protected collection load failed:",
+//             protectedError
+//           );
+
+//           throw protectedError;
+//         }
+//       } else {
+//         payload = await dispatch(
+//           fetchCollection({ id })
+//         ).unwrap();
+//       }
+
+//       if (!isRequestCurrent()) return;
+
+//       const col = payload?.collection;
+
+//       if (!col) {
+//         setLoadError(true);
+//         setLoading(false);
+//         return;
+//       }
+
+//       dispatch(
+//         setPagesInView({
+//           pages: getSortedCollectionPages(col),
+//         })
+//       );
+
+//       setLoadError(false);
+//       setLoading(false);
+//     } catch (error) {
+//       if (!isRequestCurrent()) return;
+
+//       console.error("Collection load failed:", error);
+
+//       setLoadError(true);
+//       setLoading(false);
+
+//       showAlert({
+//         message:
+//           error?.message ||
+//           "We couldn't load this room. Please try again.",
+//         type: AlertType.error,
+//       });
+//     }
+//   };
+
+//   loadCollection();
+// }, [id, dispatch, currentProfile?.id]);
+
+// useIonViewWillLeave(() => {
+//   activeRef.current = false;
+
+//   // Any outstanding request is now obsolete.
+//   requestRef.current += 1;
+// });
+// const handleAccessChange = async ({ status, role }) => {
+//   setAccessData((previous) => {
+//     if (!previous) return previous;
+
+//     return {
+//       ...previous,
+//       role: role ?? previous.role,
+//     };
+//   });
+
+//   if (status !== "approved" || !activeRef.current) return;
+
+//   const requestId = ++requestRef.current;
+
+//   const isRequestCurrent = () =>
+//     activeRef.current &&
+//     requestRef.current === requestId;
+
+//   setAccessDenied(false);
+//   setLoading(true);
+//   setLoadError(false);
+
+//   try {
+//     const payload = await dispatch(
+//       fetchCollectionProtected({ id })
+//     ).unwrap();
+
+//     if (!isRequestCurrent()) return;
+
+//     const col = payload?.collection;
+
+//     if (!col) {
+//       setLoadError(true);
+//       return;
+//     }
+
+//     dispatch(
+//       setPagesInView({
+//         pages: getSortedCollectionPages(col),
+//       })
+//     );
+
+//     setLoadError(false);
+//     setAccessDenied(false);
+//     setAccessData(null);
+//   } catch (error) {
+//     if (!isRequestCurrent()) return;
+
+//     console.error(
+//       "Unable to load approved collection:",
+//       error
+//     );
+
+//     setAccessDenied(true);
+//     setLoadError(false);
+
+//     showAlert({
+//       message:
+//         "Your access was approved, but the room couldn't be loaded yet.",
+//       type: AlertType.error,
+//     });
+//   } finally {
+//     if (isRequestCurrent()) {
+//       setLoading(false);
+//     }
+//   }
+// };
+// // const handleAccessChange = ({ status, role }) => {
+// //   setAccessData((previous) => {
+// //     if (!previous) return previous;
+
+// //     return {
+// //       ...previous,
+// //       role: role ?? previous.role,
+// //     };
+// //   });
+
+// //   if (status === "approved") {
+// //     setAccessDenied(false);
+// //     setLoading(true);
+
+// //     dispatch(fetchCollectionProtected({ id }))
+// //       .unwrap()
+// //       .then((payload) => {
+// //         const col = payload?.collection;
+
+// //         if (!col) {
+// //           setLoadError(true);
+// //           return;
+// //         }
+
+// //         const sortedPages = [...(col.storyIdList ?? [])]
+// //           .filter((item) => item?.story)
+// //           .sort(
+// //             (a, b) => (a.index ?? 0) - (b.index ?? 0)
+// //           )
+// //           .map((item) => item.story);
+
+// //         dispatch(setPagesInView({ pages: sortedPages }));
+// //         setLoadError(false);
+// //       })
+// //       .catch((error) => {
+// //         console.error(
+// //           "Unable to load approved collection:",
+// //           error
+// //         );
+
+// //         setAccessDenied(true);
+// //         setLoadError(false);
+
+// //         showAlert({
+// //           message:
+// //             "Your access was approved, but the room couldn't be loaded yet.",
+// //           type: AlertType.error,
+// //         });
+// //       })
+// //       .finally(() => {
+// //         setLoading(false);
+// //       });
+// //   }
+// // };
+
+
+//   const homeCol = useMemo(() => {
+//     const profileCollections =
+//       currentProfile?.profileToCollections;
+
+//     if (!profileCollections) return null;
+
+//     return (
+//       profileCollections.find(
+//         (item) => item.type === "home"
+//       )?.collection || null
+//     );
+//   }, [currentProfile?.profileToCollections]);
+
+//   const archiveCol = useMemo(() => {
+//     const profileCollections =
+//       currentProfile?.profileToCollections;
+
+//     if (!profileCollections) return null;
+
+//     return (
+//       profileCollections.find(
+//         (item) => item.type === "archive"
+//       )?.collection || null
+//     );
+//   }, [currentProfile?.profileToCollections]);
+// // -------------------------------------------------------
+// // Relationship state — derived from the Redux collection
+// // -------------------------------------------------------
+
+// const homeRelationship = useMemo(() => {
+//   if (!isCurrentCollection || !homeCol?.id) return null;
+
+//   return (
+//     collection.parentCollections?.find(
+//       (item) =>
+//         String(item.parentCollectionId) === String(homeCol.id)
+//     ) ?? null
+//   );
+// }, [collection, homeCol, isCurrentCollection]);
+
+// const archiveRelationship = useMemo(() => {
+//   if (!isCurrentCollection || !archiveCol?.id) return null;
+
+//   return (
+//     collection.parentCollections?.find(
+//       (item) =>
+//         String(item.parentCollectionId) === String(archiveCol.id)
+//     ) ?? null
+//   );
+// }, [collection, archiveCol, isCurrentCollection]);
+
+// const isBookmarked = Boolean(homeRelationship);
+// const isArchived = Boolean(archiveRelationship);
+// const following = Boolean(role);
+
+// const bookmarkLock = useRef(false);
+//   // -------------------------------------------------------
+//   // Collection history
+//   // -------------------------------------------------------
+
+//   useEffect(() => {
+//     if (
+//       !currentProfile?.id ||
+//       !isCurrentCollection ||
+//       !collection?.id
+//     ) {
+//       return;
+//     }
+
+//     const historyKey =
+//       `${currentProfile.id}:${collection.id}`;
+
+//     if (sentHistoryRef.current === historyKey) {
+//       return;
+//     }
+
+//     sentHistoryRef.current = historyKey;
+
+//     dispatch(
+//       postCollectionHistory({
+//         profile: currentProfile,
+//         collection,
+//       })
+//     );
+//   }, [
+//     currentProfile?.id,
+//     collection?.id,
+//     id,
+//     isCurrentCollection,
+//     dispatch,
+//   ]);
+
+//   // -------------------------------------------------------
+//   // Scroll tracking
+//   // -------------------------------------------------------
+
+//   useScrollTracking({
+//     contentType: "collection",
+//     contentId: isCurrentCollection
+//       ? collection?.id
+//       : undefined,
+//     authorId: isCurrentCollection
+//       ? collection?.profileId
+//       : undefined,
+//     enableCompletion: false,
+//   });
+
+//   // -------------------------------------------------------
+//   // Recommended rooms
+//   // -------------------------------------------------------
+
+//   // Keep the existing placeholder until the recommendation
+//   // fetcher is connected.
+//   const recommended = {
+//     items: [],
+//   };
+
+//   // -------------------------------------------------------
+//   // Follow
+//   // -------------------------------------------------------
+// // -------------------------------------------------------
+// // Follow / unfollow
+// // -------------------------------------------------------
+
+// const handleFollow = async () => {
+//   if (actionLock.current) return;
+
+//   if (!currentProfile || !isCurrentCollection) {
+//     showAlert({
+//       message: "Please sign in",
+//       type: AlertType.error,
+//     });
+//     return;
+//   }
+
+//   actionLock.current = true;
+
+//   try {
+//     let followRole =
+//       collection.followersAre ?? RoleType.commenter;
+
+//     if (currentProfile.id === collection.profileId) {
+//       followRole = RoleType.editor;
+//     }
+
+//     const result = await dispatch(
+//       postCollectionRole({
+//         type: followRole,
+//         profileId: currentProfile.id,
+//         collectionId: collection.id,
+//       })
+//     );
+
+//  await checkResult(
+//       result,
+//       () => {
+//         showAlert({
+//           message: "You are now following this room.",
+//           type: AlertType.success,
+//         });
+//       },
+//       (error) => {
+//         showAlert({
+//           message:
+//             error?.message ||
+//             error ||
+//             "Unable to follow this room.",
+//           type: AlertType.error,
+//         });
+//       }
+//     );
+//   } catch (error) {
+//     showAlert({
+//       message:
+//         error?.message || "Unable to follow this room.",
+//       type: AlertType.error,
+//     });
+//   } finally {
+//     actionLock.current = false;
+//   }
+// };
+
+// const handleUnfollow = async () => {
+//   if (actionLock.current) return;
+
+//   if (currentProfile?.id === collection?.profileId) {
+//     showAlert({
+//       message: "This is yours — you cannot unfollow your own room.",
+//       type: AlertType.error,
+//     });
+//     return;
+//   }
+
+//   if (!currentProfile || !role) {
+//     showAlert({
+//       message: "Please sign in",
+//       type: AlertType.error,
+//     });
+//     return;
+//   }
+
+//   actionLock.current = true;
+
+//   try {
+//     const result = await dispatch(
+//       deleteCollectionRole({
+//         id: collection.id,
+//         role,
+//       })
+//     );
+
+//     await checkResult(
+//       result,
+//       () => {
+//         showAlert({
+//           message: "Unfollowed room.",
+//           type: AlertType.success,
+//         });
+//       },
+//       (error) => {
+//         showAlert({
+//           message:
+//             error?.message ||
+//             error ||
+//             "Unable to unfollow this room.",
+//           type: AlertType.error,
+//         });
+//       }
+//     );
+//   } catch (error) {
+//     showAlert({
+//       message:
+//         error?.message || "Unable to unfollow this room.",
+//       type: AlertType.error,
+//     });
+//   } finally {
+//     actionLock.current = false;
+//   }
+// };
+
+
+
+//   // -------------------------------------------------------
+//   // Save / unsave Archive
+//   // -------------------------------------------------------
+// // -------------------------------------------------------
+// // Save / remove from Home or Archive
+// // -------------------------------------------------------
+//  const isDesktop = useMediaQuery({
+//     query: "(min-width: 1200px)",
+//   });
+// const updateCollectionLocation = async (destination) => {
+//   if (bookmarkLock.current || bookmarkLoading) return;
+
+//   if (!currentProfile) {
+//     showAlert({
+//       message: "Please sign in",
+//       type: AlertType.error,
+//     });
+//     return;
+//   }
+
+//   if (!isCurrentCollection) return;
+
+//   const isHome = destination === "home";
+//   const targetCollection = isHome ? homeCol : archiveCol;
+//   const relationship = isHome
+//     ? homeRelationship
+//     : archiveRelationship;
+
+//   if (!targetCollection?.id) return;
+
+//   bookmarkLock.current = true;
+//   setBookmarkLoading(true);
+
+//   try {
+//     let result;
+
+//     if (relationship?.id) {
+//       result = await dispatch(
+//         deleteCollectionFromCollection({
+//           tcId: relationship.id,
+//         })
+//       );
+//     } else {
+//       result = await dispatch(
+//         addCollectionListToCollection({
+//           id: targetCollection.id,
+//           list: [collection.id],
+//           profile: currentProfile,
+//         })
+//       );
+//     }
+
+//    await checkResult(
+//       result,
+//       () => {
+//         showAlert({
+//           message: relationship
+//             ? `Removed from ${isHome ? "Home" : "Archive"}.`
+//             : `Saved to ${isHome ? "Home" : "Archive"}.`,
+//           type: AlertType.success,
+//         });
+//       },
+//       (error) => {
+//         showAlert({
+//           message:
+//             error?.message ||
+//             error ||
+//             `Unable to update ${isHome ? "Home" : "Archive"}.`,
+//           type: AlertType.error,
+//         });
+//       }
+//     );
+//   } catch (error) {
+//     showAlert({
+//       message:
+//         error?.message ||
+//         `Unable to update ${isHome ? "Home" : "Archive"}.`,
+//       type: AlertType.error,
+//     });
+//   } finally {
+//     bookmarkLock.current = false;
+//     setBookmarkLoading(false);
+//   }
+// };
+
+// const handleBookmark = () =>
+//   updateCollectionLocation("home");
+
+// const handleArchive = () =>
+//   updateCollectionLocation("archive");
 
   // -------------------------------------------------------
   // Loading
@@ -847,17 +1443,7 @@ const handleArchive = () =>
 // -------------------------------------------------------
 
 if (
-  accessDenied &&
-  accessData?.collection?.id &&
-  String(accessData.collection.id) === String(id)
-) {
-  const initialAccessStatus = accessData.isOwner
-    ? "approved"
-    : accessData.role?.approved
-    ? "approved"
-    : accessData.role
-    ? "pending"
-    : "none";
+  !canSee){
 
   return (
     <IonContent scrollY={true} fullscreen>
@@ -1285,31 +1871,31 @@ function RecommendedRooms({
 // SECTION HEADING
 // =========================================================
 
-function RoomSectionHeading({
-  eyebrow,
-  title,
-  description,
-}) {
-  return (
-    <div>
-      {eyebrow && (
-        <p className="mb-2 text-xs uppercase tracking-[0.18em] text-text-secondary">
-          {eyebrow}
-        </p>
-      )}
+// function RoomSectionHeading({
+//   eyebrow,
+//   title,
+//   description,
+// }) {
+//   return (
+//     <div>
+//       {eyebrow && (
+//         <p className="mb-2 text-xs uppercase tracking-[0.18em] text-text-secondary">
+//           {eyebrow}
+//         </p>
+//       )}
 
-      <h2 className="font-serif text-2xl text-text-primary dark:text-cream sm:text-3xl">
-        {title}
-      </h2>
+//       <h2 className="font-serif text-2xl text-text-primary dark:text-cream sm:text-3xl">
+//         {title}
+//       </h2>
 
-      {description && (
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-secondary dark:text-gray-300">
-          {description}
-        </p>
-      )}
-    </div>
-  );
-}
+//       {description && (
+//         <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-secondary dark:text-gray-300">
+//           {description}
+//         </p>
+//       )}
+//     </div>
+//   );
+// }
 
 // =========================================================
 // EMPTY STATE
