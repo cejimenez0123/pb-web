@@ -34,7 +34,7 @@ import {
 import { RoleType } from "../../core/constants";
 import Paths from "../../core/paths";
 import checkResult from "../../core/checkResult";
-import computePermissions from "../../core/compusePermissions";
+import computePermissions from "../../core/computePermissions.jsx";
 
 import CollectionToCollection from "../../domain/models/CollectionToCollection";
 import StoryToCollection from "../../domain/models/storyToColleciton";

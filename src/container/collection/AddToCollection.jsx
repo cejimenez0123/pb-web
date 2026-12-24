@@ -17,7 +17,7 @@ import { getMyStories } from "../../actions/StoryActions.jsx";
 import PaginatedList from "../../components/page/PaginatedList.jsx";
 import Pill from "../../components/Pill.jsx";
 
-import computePermissions from "../../core/compusePermissions.jsx";
+import computePermissions from "../../core/computePermissions.jsx";
 import { RoleType } from "../../core/constants.js";
 import shortName from "../../core/shortName.jsx";
 import styles from "../../styles/style.js";

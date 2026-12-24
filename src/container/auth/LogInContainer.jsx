@@ -217,7 +217,7 @@ const authenticate = async (credentials) => {
 </h1>
 
 <p className={styles.text.body}>
-  Return to your writing, your people, and the work you’re making.
+Rooted in the Bronx. Built for Culture. Apply below to Join!
 </p>
         </header>
 

@@ -9,7 +9,6 @@ import { useSelector } from "react-redux";
 import { useIonRouter } from "@ionic/react";
 import Paths from "../core/paths";
 import styles from "../styles/style";
-import usePushNotificationListener from "../domain/usecases/usePushNotificationListener";
 
 /* =========================================================
    ONBOARDING STYLES

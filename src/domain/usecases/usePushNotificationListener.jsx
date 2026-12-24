@@ -2,6 +2,7 @@
 import { useCallback, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { useIonAlert } from "@ionic/react";
+
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { PushNotifications } from "@capacitor/push-notifications";
@@ -19,7 +20,10 @@ export default function usePushNotificationListener() {
   const isNative = Capacitor.isNativePlatform();
   const platform = Capacitor.getPlatform();
 
-  // Show instructions for enabling notifications in device settings.
+  // --------------------------------------------------
+  // Notification permission instructions
+  // --------------------------------------------------
+
   const showSettingsInstructions = useCallback(async () => {
     const steps =
       platform === "ios"
@@ -45,46 +49,56 @@ export default function usePushNotificationListener() {
     });
   }, [platform, presentAlert]);
 
-  // Request permission only when explicitly called.
+  // --------------------------------------------------
+  // Request permission and register native push
+  // --------------------------------------------------
 
+  const requestPushPermission = useCallback(
+    async ({ showInstructions = false } = {}) => {
+      if (!isNative) return false;
 
-const requestPushPermission = useCallback(
-  async ({ showInstructions = false } = {}) => {
-    if (!isNative) return false;
+      try {
+        let permission = await PushNotifications.checkPermissions();
 
-    try {
-      let permission = await PushNotifications.checkPermissions();
-
-      if (
-        permission.receive === "prompt" ||
-        permission.receive === "prompt-with-rationale"
-      ) {
-        permission = await PushNotifications.requestPermissions();
-      }
-
-      if (permission.receive !== "granted") {
-        if (showInstructions) {
-          await showSettingsInstructions();
+        if (
+          permission.receive === "prompt" ||
+          permission.receive === "prompt-with-rationale"
+        ) {
+          permission = await PushNotifications.requestPermissions();
         }
 
+        if (permission.receive !== "granted") {
+          console.warn(
+            "[PUSH] Notification permission not granted:",
+            permission.receive
+          );
+
+          if (showInstructions) {
+            await showSettingsInstructions();
+          }
+
+          return false;
+        }
+
+        console.log("[PUSH] Notification permission granted");
+
+        await PushNotifications.register();
+
+        console.log("[PUSH] Native registration requested");
+
+        return true;
+      } catch (error) {
+        console.error("[PUSH] Permission/registration error:", error);
         return false;
       }
+    },
+    [isNative, showSettingsInstructions]
+  );
 
-      // Register native push notifications.
-      await PushNotifications.register();
+  // --------------------------------------------------
+  // Onboarding permission explanation
+  // --------------------------------------------------
 
-      return true;
-    } catch (error) {
-      console.error("[PUSH PERMISSION] Error:", error);
-      return false;
-    }
-  },
-  [isNative, showSettingsInstructions]
-);
-
-
-
-  // Onboarding explanation. Does not associate a device with a user.
   const showPermissionExplanation = useCallback(async () => {
     if (!isNative) return false;
 
@@ -125,7 +139,9 @@ const requestPushPermission = useCallback(
                 value: "true",
               });
 
-              await requestPushPermission();
+              await requestPushPermission({
+                showInstructions: true,
+              });
             },
           },
         ],
@@ -138,184 +154,221 @@ const requestPushPermission = useCallback(
     }
   }, [isNative, presentAlert, requestPushPermission]);
 
-  // Prepare the Firebase token before login.
-  // The backend associates it during /auth/session.
+  // --------------------------------------------------
+  // Get FCM token before login
+  //
+  // Backend associates the token during /auth/session.
+  // --------------------------------------------------
 
-const getDeviceTokenForLogin = useCallback(async () => {
-  if (!isNative) {
-    return {
-      deviceToken: null,
-      platform: null,
-    };
-  }
+  const getDeviceTokenForLogin = useCallback(async () => {
+    if (!isNative) {
+      return {
+        deviceToken: null,
+        platform: null,
+      };
+    }
 
-  try {
-    const granted = await requestPushPermission();
+    try {
+      const granted = await requestPushPermission();
 
-    if (!granted) {
+      if (!granted) {
+        return {
+          deviceToken: null,
+          platform,
+        };
+      }
+
+      const result = await FCM.getToken();
+      const deviceToken = result?.token;
+
+      console.log("[PUSH] FCM token result:", {
+        hasToken: Boolean(deviceToken),
+        tokenLength: deviceToken?.length || 0,
+        platform,
+      });
+
+      if (!deviceToken) {
+        console.warn("[PUSH] FCM token unavailable");
+
+        return {
+          deviceToken: null,
+          platform,
+        };
+      }
+
+      await Preferences.set({
+        key: DEVICE_TOKEN_KEY,
+        value: deviceToken,
+      });
+
+      console.log("[PUSH] FCM token saved successfully");
+
+      return {
+        deviceToken,
+        platform,
+      };
+    } catch (error) {
+      console.error("[PUSH] Could not prepare device token:", error);
+
       return {
         deviceToken: null,
         platform,
       };
     }
+  }, [isNative, platform, requestPushPermission]);
 
-    const result = await FCM.getToken();
-    const deviceToken = result?.token;
+  // --------------------------------------------------
+  // Install notification listeners
+  //
+  // Never request permission automatically on mount.
+  // --------------------------------------------------
 
-    console.log("[PUSH] FCM token result:", {
-      hasToken: Boolean(deviceToken),
-      tokenLength: deviceToken?.length || 0,
-    });
-
-    if (!deviceToken) {
-      console.warn("[PUSH] FCM token unavailable");
-
-      return {
-        deviceToken: null,
-        platform,
-      };
-    }
-
-    await Preferences.set({
-      key: DEVICE_TOKEN_KEY,
-      value: deviceToken,
-    });
-
-    console.log("[PUSH] FCM token saved successfully");
-
-    return {
-      deviceToken,
-      platform,
-    };
-  } catch (error) {
-    console.error("[PUSH] Could not prepare device token:", error);
-
-    return {
-      deviceToken: null,
-      platform,
-    };
-  }
-}, [isNative, platform, requestPushPermission]);
-
-  // Install listeners only. Never request permission on mount.
   useEffect(() => {
     if (!isNative) return undefined;
 
     let isActive = true;
     const listenerHandles = [];
 
+    const addTrackedListener = async (plugin, event, callback) => {
+      const handle = await plugin.addListener(event, callback);
+
+      if (!isActive) {
+        await handle.remove();
+        return;
+      }
+
+      listenerHandles.push(handle);
+    };
+
+    const saveDeviceToken = async (token, source) => {
+      if (!token || !isActive) return;
+
+      try {
+        await Preferences.set({
+          key: DEVICE_TOKEN_KEY,
+          value: token,
+        });
+
+        console.log(`[PUSH] Device token saved (${source})`);
+      } catch (error) {
+        console.error("[PUSH] Could not save device token:", error);
+      }
+    };
+
     const setupListeners = async () => {
       try {
-        // FCM token refresh listener (iOS).
-        const fcmTokenListener = await FCM.addListener(
-          "tokenReceived",
-          async (event) => {
-            if (!isActive || !event?.token) return;
+        // --------------------------------------------
+        // FCM token refresh (iOS)
+        // --------------------------------------------
 
-            await Preferences.set({
-              key: DEVICE_TOKEN_KEY,
-              value: event.token,
+        if (platform === "ios") {
+          await addTrackedListener(
+            FCM,
+            "tokenReceived",
+            async (event) => {
+              if (!isActive || !event?.token) return;
+
+              console.log("[PUSH] FCM token refreshed");
+
+              await saveDeviceToken(event.token, "FCM iOS");
+            }
+          );
+        }
+
+        // --------------------------------------------
+        // Native push registration
+        //
+        // iOS: APNs token, NOT FCM token.
+        // Android: FCM token.
+        // --------------------------------------------
+
+        await addTrackedListener(
+          PushNotifications,
+          "registration",
+          async (event) => {
+            if (!isActive) return;
+
+            console.log("[PUSH] Native registration completed:", {
+              platform,
+              hasRegistrationToken: Boolean(event?.value),
             });
 
-            console.log("[PUSH] FCM token refreshed");
+            if (platform === "android" && event?.value) {
+              await saveDeviceToken(event.value, "FCM Android");
+            }
           }
         );
 
-        if (!isActive) {
-          await fcmTokenListener.remove();
-          return;
-        }
+        // --------------------------------------------
+        // Native registration errors
+        // --------------------------------------------
 
-        listenerHandles.push(fcmTokenListener);
+        await addTrackedListener(
+          PushNotifications,
+          "registrationError",
+          (error) => {
+            if (!isActive) return;
 
-        // Native registration listener.
-        // Do not save this value as the iOS FCM token.
-        const registrationListener =
-          await PushNotifications.addListener(
-            "registration",
-            (event) => {
-              if (!isActive) return;
+            console.error(
+              "[PUSH] Native registration failed:",
+              error
+            );
+          }
+        );
 
-              console.log("[PUSH] Native registration completed", {
-                platform,
-             hasRegistrationToken: Boolean(event?.token),
-              });
+        // --------------------------------------------
+        // Foreground notification received
+        // --------------------------------------------
+
+        await addTrackedListener(
+          PushNotifications,
+          "pushNotificationReceived",
+          (notification) => {
+            if (!isActive || !notification) return;
+
+            console.log("[PUSH] Foreground notification received:", {
+              id: notification.id,
+              title: notification.title,
+              hasData: Boolean(notification.data),
+            });
+
+            dispatch(
+              addNotification({
+                id: notification.id,
+                title: notification.title,
+                body: notification.body,
+                data: notification.data,
+                createdAt: new Date().toISOString(),
+              })
+            );
+          }
+        );
+
+        // --------------------------------------------
+        // Notification tapped
+        // --------------------------------------------
+
+        await addTrackedListener(
+          PushNotifications,
+          "pushNotificationActionPerformed",
+          (action) => {
+            if (!isActive) return;
+
+            const data = action?.notification?.data;
+
+            console.log("[PUSH] Notification action performed:", {
+              hasRoute: Boolean(data?.route),
+            });
+
+            if (data?.route) {
+              window.location.href = data.route;
             }
-          );
+          }
+        );
 
-        if (!isActive) {
-          await registrationListener.remove();
-          return;
+        if (isActive) {
+          console.log("[PUSH] Notification listeners installed");
         }
-
-        listenerHandles.push(registrationListener);
-
-        const registrationErrorListener =
-          await PushNotifications.addListener(
-            "registrationError",
-            (error) => {
-              if (!isActive) return;
-
-              console.error("[PUSH] Native registration failed:", error);
-            }
-          );
-
-        if (!isActive) {
-          await registrationErrorListener.remove();
-          return;
-        }
-
-        listenerHandles.push(registrationErrorListener);
-
-        // Foreground notification listener.
-        const receivedListener =
-          await PushNotifications.addListener(
-            "pushNotificationReceived",
-            (notification) => {
-              if (!isActive || !notification) return;
-
-              dispatch(
-                addNotification({
-                  id: notification.id,
-                  title: notification.title,
-                  body: notification.body,
-                  data: notification.data,
-                  createdAt: new Date().toISOString(),
-                })
-              );
-            }
-          );
-
-        if (!isActive) {
-          await receivedListener.remove();
-          return;
-        }
-
-        listenerHandles.push(receivedListener);
-
-        // Notification tap listener.
-        const actionListener =
-          await PushNotifications.addListener(
-            "pushNotificationActionPerformed",
-            (action) => {
-              if (!isActive) return;
-
-              const data = action?.notification?.data;
-
-              if (data?.route) {
-                window.location.href = data.route;
-              }
-            }
-          );
-
-        if (!isActive) {
-          await actionListener.remove();
-          return;
-        }
-
-        listenerHandles.push(actionListener);
-
-        console.log("[PUSH] Notification listeners installed");
       } catch (error) {
         console.error(
           "[PUSH] Listener setup failed:",
@@ -330,10 +383,19 @@ const getDeviceTokenForLogin = useCallback(async () => {
       isActive = false;
 
       listenerHandles.forEach((handle) => {
-        handle.remove();
+        handle.remove().catch((error) => {
+          console.error(
+            "[PUSH] Listener cleanup failed:",
+            error
+          );
+        });
       });
     };
   }, [dispatch, isNative, platform]);
+
+  // --------------------------------------------------
+  // Public hook interface
+  // --------------------------------------------------
 
   return {
     requestPushPermission,

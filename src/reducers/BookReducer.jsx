@@ -30,7 +30,8 @@ myCollectionsLoading: false,
     books:[],
     libraries:[],
     collectionToCollectionsList:[],
-    collectionInView:[],
+    collectionInView: null,
+
     recommendedCols:[],
     loading:false,
     error:"",
@@ -40,6 +41,18 @@ collectionFeedLoading: false,
 collectionFeedError: null,
     role:null
 }
+const getFetchError = (action) => {
+  const payload = action.payload;
+
+  if (typeof payload === "string") return payload;
+
+  return (
+    payload?.error ||
+    payload?.message ||
+    action.error?.message ||
+    "Unable to load collection."
+  );
+};
 const bookSlice = createSlice({
 name: 'books',
 initialState,
@@ -241,9 +254,7 @@ state.collectionInView = payload.collection
 })
 
 .addCase(fetchCollection.fulfilled, (state, action) => {
-  if (
-    state.activeCollectionRequestId !== action.meta.requestId
-  ) {
+  if (state.activeCollectionRequestId !== action.meta.requestId) {
     return;
   }
 
@@ -262,9 +273,7 @@ state.collectionInView = payload.collection
 })
 
 .addCase(fetchCollectionProtected.fulfilled, (state, action) => {
-  if (
-    state.activeCollectionRequestId !== action.meta.requestId
-  ) {
+  if (state.activeCollectionRequestId !== action.meta.requestId) {
     return;
   }
 
@@ -283,34 +292,106 @@ state.collectionInView = payload.collection
 })
 
 .addCase(fetchCollection.rejected, (state, action) => {
-  if (
-    state.activeCollectionRequestId !== action.meta.requestId
-  ) {
+  if (state.activeCollectionRequestId !== action.meta.requestId) {
     return;
   }
 
   state.loading = false;
-  state.error =
-    action.payload?.error ??
-    action.error?.message ??
-    "";
+  state.error = getFetchError(action);
   state.activeCollectionRequestId = null;
 })
 
 .addCase(fetchCollectionProtected.rejected, (state, action) => {
-  if (
-    state.activeCollectionRequestId !== action.meta.requestId
-  ) {
+  if (state.activeCollectionRequestId !== action.meta.requestId) {
     return;
   }
 
   state.loading = false;
-  state.error =
-    action.payload?.error ??
-    action.error?.message ??
-    "";
+  state.error = getFetchError(action);
   state.activeCollectionRequestId = null;
 })
+// .addCase(fetchCollection.pending, (state, action) => {
+//   state.activeCollectionRequestId = action.meta.requestId;
+//   state.loading = true;
+//   state.error = "";
+// })
+// .addCase(fetchCollectionProtected.pending, (state, action) => {
+//   state.activeCollectionRequestId = action.meta.requestId;
+//   state.loading = true;
+//   state.error = "";
+// })
+
+// .addCase(fetchCollection.fulfilled, (state, action) => {
+//   if (
+//     state.activeCollectionRequestId !== action.meta.requestId
+//   ) {
+//     return;
+//   }
+
+//   const collection = action.payload?.collection;
+//   const childCollections = collection?.childCollections ?? [];
+
+//   state.collectionInView = collection ?? null;
+//   state.collections = childCollections
+//     .map((item) => item?.childCollection)
+//     .filter(Boolean);
+//   state.collectionToCollectionsList = childCollections;
+
+//   state.loading = false;
+//   state.error = "";
+//   state.activeCollectionRequestId = null;
+// })
+
+// .addCase(fetchCollectionProtected.fulfilled, (state, action) => {
+//   if (
+//     state.activeCollectionRequestId !== action.meta.requestId
+//   ) {
+//     return;
+//   }
+
+//   const collection = action.payload?.collection;
+//   const childCollections = collection?.childCollections ?? [];
+
+//   state.collectionInView = collection ?? null;
+//   state.collections = childCollections
+//     .map((item) => item?.childCollection)
+//     .filter(Boolean);
+//   state.collectionToCollectionsList = childCollections;
+
+//   state.loading = false;
+//   state.error = "";
+//   state.activeCollectionRequestId = null;
+// })
+
+// .addCase(fetchCollection.rejected, (state, action) => {
+//   if (
+//     state.activeCollectionRequestId !== action.meta.requestId
+//   ) {
+//     return;
+//   }
+
+//   state.loading = false;
+//   state.error =
+//     action.payload?.error ??
+//     action.error?.message ??
+//     "";
+//   state.activeCollectionRequestId = null;
+// })
+
+// .addCase(fetchCollectionProtected.rejected, (state, action) => {
+//   if (
+//     state.activeCollectionRequestId !== action.meta.requestId
+//   ) {
+//     return;
+//   }
+
+//   state.loading = false;
+//   state.error =
+//     action.payload?.error ??
+//     action.error?.message ??
+//     "";
+//   state.activeCollectionRequestId = null;
+// })
 
 
 

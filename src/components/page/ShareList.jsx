@@ -17,7 +17,7 @@ import {
 import checkResult from "../../core/checkResult";
 import Enviroment from "../../core/Enviroment";
 import Paths from "../../core/paths";
-import computePermissions from "../../core/compusePermissions";
+import computePermissions from "../../core/computePermissions.jsx";
 import { useDialog } from "../../domain/usecases/useDialog";
 import { useAlert } from "../../core/useAlert.jsx";
 import AlertType from "../../core/AlertType.js";

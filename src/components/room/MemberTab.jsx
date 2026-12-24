@@ -1,30 +1,40 @@
 
 import EmptyState from "../general/EmptyState";
-// import styles from "../../styles/style";
-import styles from "../../styles/style";
 import ProfileCircle from "../profile/ProfileCircle";
 import RoomSectionHeading from "./RoomSectionHeading";
+import styles from "../../styles/style";
+
 function MemberTab({ collection }) {
-  const ownerId = collection?.profile?.id;
+  const owner = collection?.profile;
+  const ownerId = owner?.id;
+
+  const members = (collection?.roles ?? []).filter(
+    (member) =>
+      member?.profile?.id &&
+      member.profile.id !== ownerId
+  );
 
   const roles = [
-    ...(collection?.roles ?? []).filter(
-      (member) => member?.profile?.id && member.profile.id !== ownerId
-    ),
-    ...(collection?.profile
-      ? [{ role: "owner", profile: collection.profile }]
-      : []),
+    ...members,
+    ...(ownerId ? [{ role: "owner", profile: owner }] : []),
   ].sort((a, b) => {
     if (a.role === "owner") return -1;
     if (b.role === "owner") return 1;
 
-    return String(a.role || "").localeCompare(
-      String(b.role || "")
+    return String(a.role || "member").localeCompare(
+      String(b.role || "member")
     );
   });
 
   return (
-    <section className={["pt-8", styles.pageShell.body].filter(Boolean).join(" ")}>
+    <section
+      className={[
+        "pt-8",
+        styles.pageShell.body,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <RoomSectionHeading
         eyebrow="People"
         title="Members"

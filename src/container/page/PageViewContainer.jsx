@@ -16,10 +16,10 @@ import { fetchCommentsOfPage } from "../../actions/PageActions.jsx";
 import ErrorBoundary from "../../ErrorBoundary";
 import Paths from "../../core/paths.js";
 import useScrollTracking from "../../core/useScrollTracking.jsx";
-import computePermissions from "../../core/compusePermissions.jsx";
+import computePermissions from "../../core/computePermissions.jsx";
 import styles from "../../styles/style.js";
 import grabId from "../../core/grabId.jsx";
-import useFetchResource from "../../core/useFetchResource.jsx";
+
 
 const EMPTY_COMMENTS = [];
 

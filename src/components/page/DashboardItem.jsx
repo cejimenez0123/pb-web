@@ -35,7 +35,7 @@ import StoryPreview from "./StoryPreview";
 
 import styles from "../../styles/style";
 import { PageType } from "../../core/constants";
-import computePermissions from "../../core/compusePermissions";
+import computePermissions from "../../core/computePermissions";
 import PageDataElement from "./PageDataElement";
 
 const theme = styles.dashboardItem;
