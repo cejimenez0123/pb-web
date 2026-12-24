@@ -2312,7 +2312,109 @@ scrollDown: {
 
 
 
+prompt: {
+  section: [
+    "mt-14 pb-8",
+  ].join(" "),
 
+  grid: [
+    "grid grid-cols-1 md:grid-cols-2",
+    "gap-4",
+  ].join(" "),
+
+  card: [
+    "group flex flex-col",
+    "w-[100%] min-w-0",
+    "overflow-hidden",
+    "rounded-3xl border",
+    "border-plumb-borderStrong",
+    "bg-plumb-surface",
+    "text-plumb-text",
+    "transition-all duration-200",
+    "hover:border-plumb-mintHover",
+    "md:hover:-translate-y-0.5",
+    "md:hover:shadow-md",
+    "dark:border-plumb-darkBorderStrong",
+    "dark:bg-plumb-dark-surface",
+    "dark:text-plumb-darkText",
+    "dark:hover:border-plumb-mintLight",
+    "focus-within:ring-2",
+    "focus-within:ring-plumb-focus",
+    "focus-within:ring-offset-2",
+    "dark:focus-within:ring-offset-plumb-dark-surface",
+    "motion-reduce:transition-none",
+  ].join(" "),
+
+  content: [
+    "flex flex-1 flex-col",
+    "gap-3 px-5 py-5 sm:px-6",
+  ].join(" "),
+
+  metadata: [
+    "text-xs font-medium",
+    "tracking-wide",
+    "text-plumb-muted",
+    "dark:text-plumb-darkMuted",
+  ].join(" "),
+
+  title: [
+    "font-serif",
+    "text-xl sm:text-2xl",
+    "font-medium leading-snug",
+    "tracking-tight",
+    "text-plumb-ink",
+    "dark:text-plumb-darkText",
+    "transition-colors duration-150",
+    "group-hover:text-plumb-mintHover",
+    "dark:group-hover:text-plumb-mintLight",
+  ].join(" "),
+
+  description: [
+    "text-sm leading-relaxed",
+    "text-plumb-text",
+    "dark:text-plumb-darkText",
+  ].join(" "),
+
+  footer: [
+    "mt-auto flex flex-wrap items-center",
+    "justify-between gap-2",
+    "border-t",
+    "border-plumb-borderStrong",
+    "px-4 py-3 sm:px-5",
+    "dark:border-plumb-darkBorderStrong",
+  ].join(" "),
+
+  action: [
+    "inline-flex min-h-10 items-center",
+    "justify-center gap-2",
+    "rounded-full px-3 py-2",
+    "text-sm font-medium",
+    "text-plumb-muted",
+    "transition-colors",
+    "hover:bg-plumb-mint/10",
+    "hover:text-plumb-ink",
+    "focus-visible:outline-none",
+    "focus-visible:ring-2",
+    "focus-visible:ring-plumb-focus",
+    "dark:text-plumb-darkMuted",
+    "dark:hover:text-plumb-darkText",
+  ].join(" "),
+
+  writeAction: [
+    "inline-flex min-h-10 items-center",
+    "justify-center gap-2",
+    "rounded-full px-4 py-2",
+    "text-sm font-medium",
+    "bg-plumb-mint/10",
+    "text-plumb-mint",
+    "transition-colors",
+    "hover:bg-plumb-mint/20",
+    "dark:text-plumb-mintLight",
+    "focus-visible:outline-none",
+    "focus-visible:ring-2",
+    "focus-visible:ring-plumb-focus",
+  ].join(" "),
+},
 event: {
   card: [
     "rounded-3xl",

@@ -46,7 +46,7 @@ function FeaturedEventCard({ event, onClick }) {
           mt-5 inline-flex items-center
           text-sm font-medium
           text-plumb-mintHover
-          dark:text-plumb-mintLight
+          dark:text-plumb-softBlue
         "
       >
         See event details

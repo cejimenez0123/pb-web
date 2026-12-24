@@ -174,19 +174,41 @@ const getCollectionStoriesPublic = createAsyncThunk("pages/getCollectionStoriesP
   });
   }
 })
-const getPrompts = createAsyncThunk("pages/getPrompts",async ({take },thunkApi)=>{
-  try{
-     let data = await storyRepo.getPrompts({take })
- 
-     return {
-      prompts:data.prompts
-     }
- }catch (error) {
-  return thunkApi.rejectWithValue({
-    message: error.message,
-  });
+const getPrompts = createAsyncThunk(
+  "pages/getPrompts",
+  async ({ take = 3, slotId = "morning" } = {}, thunkApi) => {
+    try {
+      const data = await storyRepo.getPrompts({
+        take,
+        slotId,
+      });
+
+      return {
+        prompts: data?.prompts || [],
+      };
+    } catch (error) {
+      return thunkApi.rejectWithValue({
+        message:
+          error?.response?.data?.error ||
+          error.message ||
+          "Unable to load prompts",
+      });
+    }
   }
-})
+);
+// const getPrompts = createAsyncThunk("pages/getPrompts",async ({take },thunkApi)=>{
+//   try{
+//      let data = await storyRepo.getPrompts({take })
+ 
+//      return {
+//       prompts:data.prompts
+//      }
+//  }catch (error) {
+//   return thunkApi.rejectWithValue({
+//     message: error.message,
+//   });
+//   }
+// })
 const getCollectionStoriesProtected = createAsyncThunk("pages/getCollectionStoriesProtected",async (params,thunkApi)=>{
   try{
 

@@ -111,7 +111,7 @@ const upcomingEvents = events
           rounded-full
           bg-plumb-mintLight/20
           text-plumb-mint
-          dark:text-plumb-mintLight
+          dark:text-plumb-softBlue
         "
       />
 

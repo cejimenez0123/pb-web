@@ -40,7 +40,7 @@ export default function MobileNavItem({
         focus-visible:ring-plumb-mint
         ${
           active
-            ? 'text-plumb-mint dark:text-mintLight'
+            ? 'text-plumb-mint dark:text-plumb-softBlue'
             : 'text-plumb-text dark:text-plumb-darkText'
         }
       `}

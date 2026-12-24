@@ -9,7 +9,6 @@ import { useDialog } from "../domain/usecases/useDialog.jsx";
 import CreateCollectionForm from "../components/collection/CreateCollectionForm.jsx";
 import styles from "../styles/style.js";
 import ErrorBoundary from "../ErrorBoundary.jsx";
-import RoomsPreviewSection from "../components/collection/RoomsPreviewSection.jsx";
 import OpenWorkSection from "../components/OpenWorkSection.jsx";
 import FeaturedEventSection from "../components/events/FeaturedEventSection.jsx";
 import { useDispatch } from "react-redux";
@@ -24,6 +23,7 @@ import CollectionFeed from "../components/collection/CollectionFeed.jsx";
 import { fetchCollectionFeed } from "../actions/CollectionActions.js";
 import { getProfileCollectionId } from "../core/getProfileCollectionId.jsx";
 import EmptyState from "../components/general/EmptyState.jsx";
+import RecommendedPromptsSection from "../components/prompts/RecommendedPromptSection.jsx";
 
 // Keep fallback references stable.
 // Do not use `|| []` or `|| {}` directly inside a selector.
@@ -457,6 +457,11 @@ showPrompt({
   onSelectStory={goToStory}
   onSelectEvent={handleSelectSuggestedEvent}
 />
+<div className={styles.pageShell.section}>
+  <RecommendedPromptsSection
+  profile={currentProfile}
+/>
+</div>
 <div className={styles.pageShell.section}>
 <SectionHeader 
 title={"Home"}
