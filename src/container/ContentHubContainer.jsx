@@ -457,7 +457,7 @@ showPrompt({
   onSelectStory={goToStory}
   onSelectEvent={handleSelectSuggestedEvent}
 />
-<div className={styles.pageShell.section}>
+<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
   <RecommendedPromptsSection
   profile={currentProfile}
 />

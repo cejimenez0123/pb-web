@@ -15,6 +15,7 @@ const pathname = useIonRouter().routeInfo.pathname
 const isDesktop = useMediaQuery({
   query: "(min-width: 1200px)",
 });
+const isNative = Capacitor.isNativePlatform()
 
 
 const isUsersPublicProfile = pathname == Paths.profile.createRoute(currentProfile?.id)
@@ -24,7 +25,7 @@ const showBackPath = [Paths.editor.pre,Paths.page.pre,Paths.collection.pre,Paths
 
   const hiddenLoggedOut = [
    Paths.onboard,
-    Paths.login,
+   
     Paths.onboard,
     
     Paths.signup,
@@ -32,7 +33,7 @@ const showBackPath = [Paths.editor.pre,Paths.page.pre,Paths.collection.pre,Paths
     "/reset-password",
     "/oauth2callback",
   ];
-
+isNative && hiddenLoggedOut.concat( Paths.login)
 
  const {dialog}=useDialog()
 
