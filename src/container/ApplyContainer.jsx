@@ -387,17 +387,8 @@ function NavButtons({
   loading = false,
 }) {
   return (
-    <div className="mt-auto flex  flex-col gap-3 pt-6 ">
-      {onBack && (
-        <button
-          type="button"
-          className={onboardingStyles.secondaryButton}
-          onClick={onBack}
-          disabled={loading}
-        >
-          Back
-        </button>
-      )}
+    <div className="mt-auto flex  flex-col  gap-3 pt-6 ">
+ 
 
       <button
         type="button"
@@ -408,6 +399,16 @@ function NavButtons({
       >
         {loading ? "Submitting..." : nextLabel}
       </button>
+           {onBack && (
+        <button
+          type="button"
+          className={onboardingStyles.secondaryButton}
+          onClick={onBack}
+          disabled={loading}
+        >
+          Back
+        </button>
+      )}
     </div>
   );
 }
