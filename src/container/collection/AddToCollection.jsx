@@ -328,66 +328,7 @@ const openCreateCollection = useCallback(() => {
     setSaving(false);
   }
 };
-// const save = async () => {
-//   if (!colInView || saving) {
-//     return;
-//   }
 
-// const storyList = newStories.filter(Boolean);
-
-// const collectionIdList = newCollections
-//   .filter(Boolean)
-//   .map((collection) => collection.id);
-
-//   if (
-//     storyList.length === 0 &&
-//     collectionIdList.length === 0
-//   ) {
-//     router.push(
-//       Paths.collection.createRoute(colInView.id)
-//     );
-
-//     return;
-//   }
-
-//   setSaving(true);
-
-//   try {
-//     const operations = [];
-
-// if (collectionIdList.length > 0) {
-//   operations.push(
-//     dispatch(
-//       addCollectionListToCollection({
-//         id: colInView.id,
-//         list: collectionIdList,
-//         profile: currentProfile,
-//       })
-//     )
-//   );
-// }
-
-// if (storyList.length > 0) {
-//   operations.push(
-//     dispatch(
-//       addStoryListToCollection({
-//         id: colInView.id,
-//         list: storyList,
-//         profile: currentProfile,
-//       })
-//     )
-//   );
-// }
-
-//     await Promise.all(operations);
-
-//     router.push(
-//       Paths.collection.createRoute(colInView.id)
-//     );
-//   } finally {
-//     setSaving(false);
-//   }
-// };
 
 const colRes = usePaginatedResource({cacheKey:`collection:room-${colInView.id}`,
 fetcher:getMyCollections,

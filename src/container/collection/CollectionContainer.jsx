@@ -113,7 +113,7 @@ export default function CollectionContainer() {
   const actionLock = useRef(false);
   const bookmarkLock = useRef(false);
   const sentHistoryRef = useRef(null);
-
+const collectionFeedRefreshRef = useRef(null);
   // -------------------------------------------------------
   // Current collection
   // -------------------------------------------------------
@@ -133,6 +133,15 @@ export default function CollectionContainer() {
   // Cached matching data remains visible while the request runs.
   // -------------------------------------------------------
 
+// useIonViewWillEnter(() => {
+//   if (!id) return;
+
+//   dispatch(
+//     currentProfile?.id
+//       ? fetchCollectionProtected({ id })
+//       : fetchCollection({ id })
+//   );
+// }, [id, currentProfile?.id, dispatch]);
 useIonViewWillEnter(() => {
   if (!id) return;
 
@@ -141,6 +150,9 @@ useIonViewWillEnter(() => {
       ? fetchCollectionProtected({ id })
       : fetchCollection({ id })
   );
+
+  // Refresh the feed when returning to this room.
+  collectionFeedRefreshRef.current?.();
 }, [id, currentProfile?.id, dispatch]);
   // -------------------------------------------------------
   // Permissions
@@ -672,17 +684,30 @@ useIonViewWillEnter(() => {
             <div className="px-2 pb-36">
               {tab === TABS.INSIDE && (
                 <CollectionFeed
-                  key={collection.id}
-                  collection={collection}
-                  fetcher={fetchCollectionFeed}
-                  pageSize={12}
-                  router={router}
-                  emptyState={
-                    <EmptyRoomContent
-                      message="Nothing in this room yet."
-                    />
-                  }
-                />
+    key={collection.id}
+    collection={collection}
+    fetcher={fetchCollectionFeed}
+    pageSize={12}
+    router={router}
+    refreshRef={collectionFeedRefreshRef}
+    emptyState={
+      <EmptyRoomContent
+        message="Nothing in this room yet."
+      />
+    }
+  />
+                // <CollectionFeed
+                //   key={collection.id}
+                //   collection={collection}
+                //   fetcher={fetchCollectionFeed}
+                //   pageSize={12}
+                //   router={router}
+                //   emptyState={
+                //     <EmptyRoomContent
+                //       message="Nothing in this room yet."
+                //     />
+                //   }
+                // />
               )}
 
               {tab === TABS.MEMBERS && (

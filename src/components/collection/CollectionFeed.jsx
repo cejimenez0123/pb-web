@@ -7,6 +7,7 @@ import {
 import usePaginatedResource from "../../core/usePaginatedResource";
 
 import FeedItem from "./FeedItem";
+import { useEffect } from "react";
 
 // Keep the selector stable between renders.
 const selectFeedResponse = (response) => ({
@@ -33,7 +34,6 @@ const selectFeedResponse = (response) => ({
  *   isGrid            - Passed to DashboardItem
  *   pageSize          - Items per page (default 12)
  */
-
 function CollectionFeed({
   collection,
   fetcher,
@@ -42,30 +42,62 @@ function CollectionFeed({
   shortenTo,
   isGrid = false,
   pageSize = 12,
+  refreshRef,
 }) {
+
   // const loadingMoreRef = useRef(false);
 
   const collectionId = collection?.id;
+const {
+  page,
+  setPage,
+  items,
+  loading: isLoading,
+  hasMore,
+  retry,
+  refresh,
+  error,
+} = usePaginatedResource({
+  cacheKey: `collection-feed:${collectionId}`,
+  fetcher,
+  params: {
+    id: collectionId,
+  },
+  pageSize,
+  enabled: Boolean(collectionId && fetcher),
+  infinite: true,
+  select: selectFeedResponse,
+});
+useEffect(() => {
+  if (!refreshRef) return;
 
-  const {
-    page,
-    setPage,
-    items,
-    isLoading,
-    hasMore,
-    retry,
-    error,
-  } = usePaginatedResource({
-    cacheKey: `collection-feed:${collectionId}`,
-    fetcher,
-    params: {
-      id: collectionId,
-    },
-    pageSize,
-    enabled: Boolean(collectionId && fetcher),
-    infinite: true,
-    select: selectFeedResponse,
-  });
+  refreshRef.current = refresh;
+
+  return () => {
+    if (refreshRef.current === refresh) {
+      refreshRef.current = null;
+    }
+  };
+}, [refreshRef, refresh]);
+  // const {
+  //   page,
+  //   setPage,
+  //   items,
+  //   isLoading,
+  //   hasMore,
+  //   retry,
+  //   error,
+  // } = usePaginatedResource({
+  //   cacheKey: `collection-feed:${collectionId}`,
+  //   fetcher,
+  //   params: {
+  //     id: collectionId,
+  //   },
+  //   pageSize,
+  //   enabled: Boolean(collectionId && fetcher),
+  //   infinite: true,
+  //   select: selectFeedResponse,
+  // });
 
   // ─── Loading ──────────────────────────────────────────────────────────────
 
