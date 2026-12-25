@@ -653,7 +653,8 @@ export default function CreateCollectionForm({
         className={`
           ${styles.button.base}
           ${styles.button.primary}
-          w-[100%] justify-center
+          w-[100%]
+          max-w-[12em] justify-center
           disabled:cursor-not-allowed disabled:opacity-60
         `}
       >

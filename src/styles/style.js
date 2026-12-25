@@ -2201,9 +2201,7 @@ wrapper: `
   overflow-x-auto overscroll-x-contain
   px-2 py-1.5
   rounded-full
-  bg-plumb-paper/90
-  shadow-sm
-  dark:bg-plumb-dark-surface
+
 
   [scrollbar-width:none]
   [&::-webkit-scrollbar]:hidden

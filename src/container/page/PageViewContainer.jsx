@@ -157,7 +157,7 @@ useEffect(() => {
         <main
           className={[
             styles.pageShell.base,
-            styles.pageShell.scroll,
+            styles.pageShell.scroll,"mt-8 mb-4"
           ].join(" ")}
         >
           <section className={styles.pageShell.body}>

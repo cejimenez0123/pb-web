@@ -1,22 +1,19 @@
 
-
-
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Geolocation } from "@capacitor/geolocation";
 import { Capacitor } from "@capacitor/core";
-import { IonContent, IonLoading, useIonRouter , useIonAlert} from "@ionic/react";
+import { IonContent, IonLoading, useIonRouter } from "@ionic/react";
 import { SocialLogin } from "@capgo/capacitor-social-login";
-import {
- 
-  deleteUserAccounts,
 
+import {
+  deleteUserAccounts,
   signOutAction,
+  updateProfile,
 } from "../actions/UserActions";
 
-
 import { getPhoto } from "../actions/PhotoActions.jsx";
-import { updateProfile } from "../actions/UserActions";
+import { uploadProfilePicture } from "../actions/ProfileActions.jsx";
 
 import { useAlert } from "../core/useAlert.jsx";
 import AlertType from "../core/AlertType.js";
@@ -24,7 +21,6 @@ import checkResult from "../core/checkResult";
 import Enviroment from "../core/Enviroment";
 import Paths from "../core/paths";
 import fetchCity from "../core/fetchCity";
-
 
 import {
   fetchBlockedProfiles,
@@ -34,8 +30,6 @@ import {
 import { useDialog } from "../domain/usecases/useDialog";
 import GoogleMapSearch from "./collection/GoogleMapSearch";
 import styles from "../styles/style.js";
-import { uploadProfilePicture } from "../actions/ProfileActions.jsx";
-import usePushNotificationListener from "../domain/usecases/usePushNotificationListener.jsx";
 
 const SPRINT_SLOTS = [
   { id: "morning", label: "Morning", emoji: "🌅", time: "7:00 AM" },
@@ -48,7 +42,7 @@ const SPRINT_SLOTS = [
 const DEFAULT_PICTURE = "https://placehold.co/200";
 
 const FIELD_CLASSES = `
-text-base
+  text-base
   input-bordered
   border-plumb-borderStrong
   bg-plumb-surface
@@ -79,6 +73,15 @@ const BUTTON_FOCUS = `
   disabled:cursor-not-allowed
   disabled:opacity-60
 `;
+
+const MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_PROFILE_PICTURE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/heic",
+  "image/heif",
+];
 
 async function getPosition() {
   try {
@@ -134,41 +137,25 @@ async function getPosition() {
     throw err;
   }
 }
-const MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024;
-
-const ALLOWED_PROFILE_PICTURE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/heic",
-  "image/heif",
-
-];
-
 
 export default function SettingsContainer() {
   const dispatch = useDispatch();
-  const [presentAlert] = useIonAlert();
-
-const [notificationPermission, setNotificationPermission] = useState("unknown");
-const [notificationLoading, setNotificationLoading] = useState(false);
-
-const isNative = Capacitor.isNativePlatform();
-const platform = Capacitor.getPlatform();
   const router = useIonRouter();
-const [previewUrl, setPreviewUrl] = useState(null);
+
   const { openDialog, closeDialog } = useDialog();
   const { showAlert } = useAlert();
+
   const { currentProfile } = useSelector((state) => state.users);
 
+  const [previewUrl, setPreviewUrl] = useState(null);
   const [file, setFile] = useState(null);
+
   const [locationLoading, setLocationLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-const photoRequestsRef = useRef(new Map());
-const showAlertRef = useRef(showAlert);
 
-useEffect(() => {
-  showAlertRef.current = showAlert;
-}, [showAlert]);
+  const photoRequestsRef = useRef(new Map());
+  const showAlertRef = useRef(showAlert);
+
   const [form, setForm] = useState({
     username: "",
     selfStatement: "",
@@ -184,6 +171,10 @@ useEffect(() => {
 
   const [pictureUrl, setPictureUrl] = useState(DEFAULT_PICTURE);
 
+  useEffect(() => {
+    showAlertRef.current = showAlert;
+  }, [showAlert]);
+
   // Redirect when there is no authenticated profile.
   useEffect(() => {
     if (!currentProfile) {
@@ -191,87 +182,98 @@ useEffect(() => {
     }
   }, [currentProfile, router]);
 
-
+  // Load the saved profile picture.
   const storedPhotoId = currentProfile?.profilePictureId;
 
-useEffect(() => {
-  let cancelled = false;
-  let objectUrl = null;
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = null;
 
-  const loadPhoto = async () => {
-    if (!storedPhotoId) {
-      setPictureUrl(DEFAULT_PICTURE);
-      return;
-    }
-
-    try {
-      let request = photoRequestsRef.current.get(storedPhotoId);
-
-      if (!request) {
-        request = dispatch(
-          getPhoto({ id: storedPhotoId })
-        ).unwrap();
-
-        photoRequestsRef.current.set(storedPhotoId, request);
-      }
-
-      const result = await request;
-
-      if (cancelled) return;
-
-      if (!result?.blob) {
-        throw new Error(
-          "The Photo response did not contain an image."
-        );
-      }
-
-      objectUrl = URL.createObjectURL(result.blob);
-      setPictureUrl(objectUrl);
-
-    } catch (error) {
-      photoRequestsRef.current.delete(storedPhotoId);
-
-      if (!cancelled) {
-        console.error("Unable to load profile picture:", error);
-
+    const loadPhoto = async () => {
+      if (!storedPhotoId) {
         setPictureUrl(DEFAULT_PICTURE);
-
-        showAlertRef.current({
-          message:
-            error?.message ||
-            "Unable to load your profile picture.",
-          type: AlertType.error,
-        });
+        return;
       }
-    }
-  };
 
-  loadPhoto();
+      try {
+        let request = photoRequestsRef.current.get(storedPhotoId);
 
-  return () => {
-    cancelled = true;
+        if (!request) {
+          request = dispatch(
+            getPhoto({ id: storedPhotoId })
+          ).unwrap();
 
-    if (objectUrl) {
-      URL.revokeObjectURL(objectUrl);
-    }
-  };
-}, [storedPhotoId, dispatch]);
-useEffect(() => {
-  if (!currentProfile) return;
+          photoRequestsRef.current.set(storedPhotoId, request);
+        }
 
-  setForm({
-    username: currentProfile.username ?? "",
-    selfStatement: currentProfile.selfStatement ?? "",
-    isPrivate: currentProfile.isPrivate ?? false,
-    writingSprintSlots: currentProfile.writingSprintSlots ?? [],
-    profilePicture: currentProfile.profilePic ?? "",
-    location: {
-      latitude: currentProfile.location?.latitude ?? null,
-      longitude: currentProfile.location?.longitude ?? null,
-      city: currentProfile.location?.city ?? "",
-    },
-  });
-}, [currentProfile]);
+        const result = await request;
+
+        if (cancelled) return;
+
+        if (!result?.blob) {
+          throw new Error(
+            "The Photo response did not contain an image."
+          );
+        }
+
+        objectUrl = URL.createObjectURL(result.blob);
+        setPictureUrl(objectUrl);
+      } catch (error) {
+        photoRequestsRef.current.delete(storedPhotoId);
+
+        if (!cancelled) {
+          console.error("Unable to load profile picture:", error);
+
+          setPictureUrl(DEFAULT_PICTURE);
+
+          showAlertRef.current({
+            message:
+              error?.message ||
+              "Unable to load your profile picture.",
+            type: AlertType.error,
+          });
+        }
+      }
+    };
+
+    loadPhoto();
+
+    return () => {
+      cancelled = true;
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [storedPhotoId, dispatch]);
+
+  // Populate the form from the current profile.
+  useEffect(() => {
+    if (!currentProfile) return;
+
+    setForm({
+      username: currentProfile.username ?? "",
+      selfStatement: currentProfile.selfStatement ?? "",
+      isPrivate: currentProfile.isPrivate ?? false,
+      writingSprintSlots: currentProfile.writingSprintSlots ?? [],
+      profilePicture: currentProfile.profilePic ?? "",
+      location: {
+        latitude: currentProfile.location?.latitude ?? null,
+        longitude: currentProfile.location?.longitude ?? null,
+        city: currentProfile.location?.city ?? "",
+      },
+    });
+  }, [currentProfile]);
+
+  // Clean up preview URLs.
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
   // Update a top-level form field.
   const handleChange = (key, value) => {
     setForm((prev) => ({
@@ -294,40 +296,6 @@ useEffect(() => {
     });
   };
 
-useEffect(() => {
-  refreshNotificationPermission();
-}, [isNative]);
-
-const showNotificationSettingsInstructions = async () => {
-  const steps =
-    platform === "ios"
-      ? [
-          "Open your device's Settings.",
-          "Find Plumbum under Apps.",
-          "Tap Notifications.",
-          "Turn on Allow Notifications."
-        ]
-      : [
-          "Open your device's Settings.",
-          "Go to Apps and select Plumbum.",
-          "Tap Notifications.",
-          "Turn on Allow notifications."
-        ];
-
-  await presentAlert({
-    header: "Enable Plumbum Notifications",
-    message:
-      "To receive notifications, enable them in your device settings:\n\n" +
-      steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
-    buttons: ["Got it"]
-  });
-};
-const {requestPushPermission}=usePushNotificationListener()
-const handleEnableNotifications = async () => {
-  if (!isNative || notificationLoading) return;
-
-requestPushPermission()
-};
   // Use the device's current location.
   const handleUseCurrentLocation = async () => {
     setLocationLoading(true);
@@ -356,119 +324,114 @@ requestPushPermission()
       setLocationLoading(false);
     }
   };
-const handleImage = (event) => {
-  const selected = event.target.files?.[0];
 
-  if (!selected) return;
+  // Select and preview a profile picture.
+  const handleImage = (event) => {
+    const selected = event.target.files?.[0];
 
-  const input = event.target;
+    if (!selected) return;
 
-  const reject = (message) => {
-    input.value = "";
+    const input = event.target;
 
-    showAlert({
-      message,
-      type: AlertType.error,
-    });
+    const reject = (message) => {
+      input.value = "";
+
+      showAlert({
+        message,
+        type: AlertType.error,
+      });
+    };
+
+    if (!selected.size) {
+      reject("The selected image is empty.");
+      return;
+    }
+
+    if (selected.size > MAX_PROFILE_PICTURE_SIZE) {
+      reject(
+        "Your image is too large. Please choose an image smaller than 5 MB."
+      );
+      return;
+    }
+
+    if (!ALLOWED_PROFILE_PICTURE_TYPES.includes(selected.type)) {
+      reject(
+        "Unsupported image format. Please use JPEG, PNG, HEIC, or HEIF."
+      );
+      return;
+    }
+
+    const nextPreview = URL.createObjectURL(selected);
+
+    setPreviewUrl(nextPreview);
+    setFile(selected);
+    setPictureUrl(nextPreview);
   };
 
-  if (!selected.size) {
-    reject("The selected image is empty.");
-    return;
-  }
+  // Save profile details and optional picture.
+  const handleSubmit = async () => {
+    if (!currentProfile || saving) return;
 
-  if (selected.size > MAX_PROFILE_PICTURE_SIZE) {
-    reject("Your image is too large. Please choose an image smaller than 5 MB.");
-    return;
-  }
+    setSaving(true);
 
-  if (!ALLOWED_PROFILE_PICTURE_TYPES.includes(selected.type)) {
-    reject("Unsupported image format. Please use JPEG, PNG, HEIC, HEIF, or SVG.");
-    return;
-  }
+    let pictureUploaded = false;
 
- const nextPreview = URL.createObjectURL(selected);
+    try {
+      if (file) {
+        const upload = await dispatch(
+          uploadProfilePicture({ file })
+        ).unwrap();
 
-setPreviewUrl(nextPreview);
-setFile(selected);
-setPictureUrl(nextPreview);
+        if (!upload?.photo?.id) {
+          throw new Error("Invalid profile picture upload response.");
+        }
 
-  
-};
-useEffect(() => {
-  return () => {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
+        pictureUploaded = true;
+
+        // The upload fulfilled reducer updates currentProfile.
+        // The getPhoto effect will load the saved picture.
+        setFile(null);
+        setPreviewUrl(null);
+      }
+
+      const result = await dispatch(
+        updateProfile({
+          username: form.username,
+          writingSprintSlots: form.writingSprintSlots,
+          selfStatement: form.selfStatement,
+          privacy: form.isPrivate,
+          location: form.location,
+        })
+      ).unwrap();
+
+      showAlert({
+        message: pictureUploaded
+          ? "Profile picture and profile details updated!"
+          : "Profile updated successfully!",
+        type: AlertType.success,
+      });
+
+      console.log("Profile update response:", result);
+    } catch (err) {
+      console.error("Profile update failed:", err);
+
+      const message =
+        err?.message ||
+        "Unable to update your profile.";
+
+      showAlert({
+        message: pictureUploaded
+          ? `Your picture was updated, but your other profile changes failed: ${message}`
+          : message,
+        type: AlertType.error,
+      });
+    } finally {
+      setSaving(false);
     }
   };
-}, [previewUrl]);
 
-const handleSubmit = async () => {
-  if (!currentProfile || saving) return;
-
-  setSaving(true);
-
-  let pictureUploaded = false;
-
-  try {
-    if (file) {
-  const upload = await dispatch(
-    uploadProfilePicture({ file })
-  ).unwrap();
-
-  if (!upload?.photo?.id) {
-    throw new Error("Invalid profile picture upload response.");
-  }
-
-  pictureUploaded = true;
-
-  // The upload fulfilled reducer updates currentProfile.
-  // The getPhoto effect will load the saved picture.
-
-  setFile(null);
-  setPreviewUrl(null);
-}
-const result = await dispatch(
-  updateProfile({
-    username: form.username,
-    writingSprintSlots: form.writingSprintSlots,
-    selfStatement: form.selfStatement,
-    privacy: form.isPrivate,
-    location: form.location,
-  })
-).unwrap();
-
-    showAlert({
-      message: pictureUploaded
-        ? "Profile picture and profile details updated!"
-        : "Profile updated successfully!",
-      type: AlertType.success,
-    });
-
-    console.log("Profile update response:", result);
-
-  } catch (err) {
-    console.error("Profile update failed:", err);
-
-    const message =
-      err?.message ||
-      "Unable to update your profile.";
-
-    showAlert({
-      message: pictureUploaded
-        ? `Your picture was updated, but your other profile changes failed: ${message}`
-        : message,
-      type: AlertType.error,
-    });
-
-  } finally {
-    setSaving(false);
-  }
-};
-
-
-
-const handleShowBlocked = () => {
+  // Show blocked profiles.
+  const handleShowBlocked = () => {
     openDialog({
       title: "Blocked Users",
       text: () => (
@@ -480,8 +443,8 @@ const handleShowBlocked = () => {
       disagree: () => closeDialog(),
     });
 
-    dispatch(fetchBlockedProfiles()).then(async(res) => {
-   await   checkResult(
+    dispatch(fetchBlockedProfiles()).then(async (res) => {
+      await checkResult(
         res,
         () => {
           const list = res?.payload?.blockedProfiles || [];
@@ -526,6 +489,7 @@ const handleShowBlocked = () => {
                             <p className="truncate text-sm font-medium text-plumb-ink dark:text-plumb-darkText">
                               {profile.username || "Unknown"}
                             </p>
+
                             <p className="text-xs text-plumb-muted dark:text-plumb-darkMuted">
                               Blocked
                             </p>
@@ -582,8 +546,8 @@ const handleShowBlocked = () => {
       text: `Unblock @${username || "this user"}?`,
       agreeText: "Unblock",
       agree: () => {
-        dispatch(unblockProfile(blockedProfileId)).then(async(res) => {
-        await  checkResult(
+        dispatch(unblockProfile(blockedProfileId)).then(async (res) => {
+          await checkResult(
             res,
             () => {
               showAlert({
@@ -606,45 +570,52 @@ const handleShowBlocked = () => {
       disagree: () => closeDialog(),
     });
   };
-const handleDelete = () => {
-  openDialog({
-    title: "Delete account?",
-    text: "Your account will be scheduled for permanent deletion in 7 days. You can cancel the request by signing back in before then.",
-    agreeText: "Delete account",
-    agree: async () => {
-      try {
-        const res = await dispatch(deleteUserAccounts());
 
-       await checkResult(
-          res,
-          () => {
-            router.push(Paths.login);
+  // Request account deletion.
+  const handleDelete = () => {
+    openDialog({
+      title: "Delete account?",
+      text: "Your account will be scheduled for permanent deletion in 7 days. You can cancel the request by signing back in before then.",
+      agreeText: "Delete account",
+      agree: async () => {
+        try {
+          const res = await dispatch(deleteUserAccounts());
 
-            showAlert({
-              message:
-                "Your account is scheduled for deletion in 7 days. You can cancel this request by signing back in before the deletion date.",
-              type: AlertType.success,
-            });
-            closeDialog()
-          },
-          (err) => {
-            showAlert({
-              message: err.message || "Unable to request account deletion.",
-              type: AlertType.error,
-            });
-          }
-        );
-      } catch (err) {
-        showAlert({
-          message: err.message || "Unable to request account deletion.",
-          type: AlertType.error,
-        });
-      }
-    },
-    disagreeText: "Cancel",
-    disagree: () => closeDialog(),
-  });
-};
+          await checkResult(
+            res,
+            () => {
+              router.push(Paths.login);
+
+              showAlert({
+                message:
+                  "Your account is scheduled for deletion in 7 days. You can cancel this request by signing back in before the deletion date.",
+                type: AlertType.success,
+              });
+
+              closeDialog();
+            },
+            (err) => {
+              showAlert({
+                message:
+                  err.message || "Unable to request account deletion.",
+                type: AlertType.error,
+              });
+            }
+          );
+        } catch (err) {
+          showAlert({
+            message:
+              err.message || "Unable to request account deletion.",
+            type: AlertType.error,
+          });
+        }
+      },
+      disagreeText: "Cancel",
+      disagree: () => closeDialog(),
+    });
+  };
+
+  // Log out of Google and Plumbum.
   const handleLogout = async () => {
     try {
       await SocialLogin.logout({ provider: "google" });
@@ -653,8 +624,8 @@ const handleDelete = () => {
       console.warn("Social login logout:", err);
     }
 
-    dispatch(signOutAction({ profile: currentProfile })).then(async(res) => {
-     await checkResult(
+    dispatch(signOutAction({ profile: currentProfile })).then(async (res) => {
+      await checkResult(
         res,
         () => router.push(Paths.login),
         (err) =>
@@ -680,7 +651,6 @@ const handleDelete = () => {
 
   return (
     <IonContent fullscreen>
-   
       <IonLoading
         isOpen={locationLoading || saving}
         message={
@@ -688,143 +658,336 @@ const handleDelete = () => {
         }
         spinner="crescent"
       />
-         <main className={[styles.pageShell.base, "px-2"].join(" ")}>
-          <div className={styles.pageShell.body}>
-<section className= {[styles.pageShell.body,`
-            card h-fit w-full max-w-xl space-y-6
-            rounded-3xl border p-6 sm:p-8
-            border-plumb-borderStrong bg-plumb-paper
-            dark:border-plumb-darkBorderStrong
-            dark:bg-plumb-dark-surface
-            shadow-sm
-          `].join(" ")}
-        > 
-          <h2
-            className="
-              text-center font-serif text-2xl font-semibold
-              tracking-tight text-plumb-ink
-              dark:text-plumb-darkText
-            "
-          >
-            Profile Settings
-          </h2>
 
-          {/* Log Out */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={`
-              btn w-full rounded-xl
-              border border-plumb-borderStrong
-              bg-plumb-surface text-plumb-text
-              hover:bg-plumb-elevated
-              dark:border-plumb-darkBorderStrong
-              dark:bg-plumb-dark-elevated dark:text-plumb-darkText
-              dark:hover:bg-plumb-dark-surface
-              ${BUTTON_FOCUS}
-            `}
+      <main className={[styles.pageShell.base, "px-2"].join(" ")}>
+        <div className={styles.pageShell.body}>
+          <section
+            className={[
+              styles.pageShell.body,
+              `
+                card h-fit w-full max-w-xl space-y-6
+                rounded-3xl border p-6 sm:p-8
+                border-plumb-borderStrong bg-plumb-paper
+                dark:border-plumb-darkBorderStrong
+                dark:bg-plumb-dark-surface
+                shadow-sm
+              `,
+            ].join(" ")}
           >
-            Log Out
-          </button>
-
-          {/* Username */}
-          <div className="form-control">
-            <label
-              htmlFor="settings-username"
-              className="label justify-start"
+            <h2
+              className="
+                text-center font-serif text-2xl font-semibold
+                tracking-tight text-plumb-ink
+                dark:text-plumb-darkText
+              "
             >
-              <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
-                Username
-              </span>
-            </label>
+              Profile Settings
+            </h2>
 
-            <input
-              id="settings-username"
-              type="text"
-              autoComplete="username"
+            {/* Log Out */}
+            <button
+              type="button"
+              onClick={handleLogout}
               className={`
-                input w-full rounded-xl
-                ${FIELD_CLASSES}
+                btn w-full rounded-xl
+                border border-plumb-borderStrong
+                bg-plumb-surface text-plumb-text
+                hover:bg-plumb-elevated
+                dark:border-plumb-darkBorderStrong
+                dark:bg-plumb-dark-elevated dark:text-plumb-darkText
+                dark:hover:bg-plumb-dark-surface
+                ${BUTTON_FOCUS}
               `}
-              value={form.username}
-              onChange={(event) =>
-                handleChange("username", event.target.value)
-              }
-            />
-          </div>
+            >
+              Log Out
+            </button>
 
-          {/* Profile Image */}
-          <div className="form-control items-center gap-4">
-            <div className="avatar">
-              <div
-                className="
-                  size-24 overflow-hidden rounded-2xl
-                  ring-2 ring-plumb-borderStrong
-                  dark:ring-plumb-darkBorderStrong
-                "
+            {/* Username */}
+            <div className="form-control">
+              <label
+                htmlFor="settings-username"
+                className="label justify-start"
               >
-                <img
-                  src={pictureUrl}
-                  alt="Profile picture preview"
-                />
-              </div>
-            </div>
-
-            <label htmlFor="settings-picture"  className="w-[100%]">
-              <span className="label  mb-2 block">
                 <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
-                  Profile Picture
-                </span>
-              </span>
-<div className="flex flex-row justify-start">
-              <input
-                id="settings-picture"
-                type="file"
-                
-accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
-                className="
-                  file-input file-input-bordered  w-[80%] mx-auto 
-                  border-plumb-borderStrong
-                  bg-plumb-surface text-plumb-text
-                  file:border-0 file:bg-plumb-mint file:text-white
-                  dark:border-plumb-darkBorderStrong
-                  dark:bg-plumb-dark-elevated dark:text-plumb-darkText
-                  dark:file:bg-plumb-mint
-                  focus-visible:outline-none
-                  focus-visible:ring-2 focus-visible:ring-plumb-focus
-                  focus-visible:ring-offset-2
-                  dark:focus-visible:ring-mintLight
-                  dark:focus-visible:ring-offset-plumb-dark-surface
-                "
-                onChange={handleImage}
-              />
-              </div>
-            </label>
-          </div>
-
-          {/* Location */}
-          <div className="space-y-3">
-            <div>
-              <label className="label justify-start">
-                <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
-                  Location
+                  Username
                 </span>
               </label>
 
-              <div className="flex justify-center">
-                <GoogleMapSearch
-                  initLocationName={form.location?.city}
-                  onLocationSelected={(coordinates) => {
-                    handleChange("location", coordinates);
-                  }}
-                />
-              </div>
+              <input
+                id="settings-username"
+                type="text"
+                autoComplete="username"
+                className={`
+                  input w-full rounded-xl
+                  ${FIELD_CLASSES}
+                `}
+                value={form.username}
+                onChange={(event) =>
+                  handleChange("username", event.target.value)
+                }
+              />
             </div>
 
+            {/* Profile Image */}
+            <div className="form-control items-center gap-4">
+              <div className="avatar">
+                <div
+                  className="
+                    size-24 overflow-hidden rounded-2xl
+                    ring-2 ring-plumb-borderStrong
+                    dark:ring-plumb-darkBorderStrong
+                  "
+                >
+                  <img
+                    src={pictureUrl}
+                    alt="Profile picture preview"
+                  />
+                </div>
+              </div>
+
+              <label htmlFor="settings-picture" className="w-[100%]">
+                <span className="label mb-2 block">
+                  <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
+                    Profile Picture
+                  </span>
+                </span>
+
+                <div className="flex flex-row justify-start">
+                  <input
+                    id="settings-picture"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
+                    className="
+                      file-input file-input-bordered w-[80%] mx-auto
+                      border-plumb-borderStrong
+                      bg-plumb-surface text-plumb-text
+                      file:border-0 file:bg-plumb-mint file:text-white
+                      dark:border-plumb-darkBorderStrong
+                      dark:bg-plumb-dark-elevated dark:text-plumb-darkText
+                      dark:file:bg-plumb-mint
+                      focus-visible:outline-none
+                      focus-visible:ring-2 focus-visible:ring-plumb-focus
+                      focus-visible:ring-offset-2
+                      dark:focus-visible:ring-mintLight
+                      dark:focus-visible:ring-offset-plumb-dark-surface
+                    "
+                    onChange={handleImage}
+                  />
+                </div>
+              </label>
+            </div>
+
+            {/* Location */}
+            <div className="space-y-3">
+              <div>
+                <label className="label justify-start">
+                  <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
+                    Location
+                  </span>
+                </label>
+
+                <div className="flex justify-center">
+                  <GoogleMapSearch
+                    initLocationName={form.location?.city}
+                    onLocationSelected={(coordinates) => {
+                      handleChange("location", coordinates);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`
+                  btn btn-outline btn-sm w-full rounded-xl
+                  border-plumb-borderStrong text-plumb-text
+                  hover:bg-plumb-elevated
+                  dark:border-plumb-darkBorderStrong
+                  dark:text-plumb-darkText
+                  dark:hover:bg-plumb-dark-elevated
+                  ${BUTTON_FOCUS}
+                `}
+                onClick={handleUseCurrentLocation}
+                disabled={locationLoading}
+              >
+                {locationLoading
+                  ? "Fetching location..."
+                  : "Use Current Location"}
+              </button>
+            </div>
+
+            {/* Self Statement */}
+            <div className="form-control">
+              <label
+                htmlFor="settings-statement"
+                className="label justify-start"
+              >
+                <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
+                  Self Statement
+                </span>
+              </label>
+
+              <textarea
+                id="settings-statement"
+                maxLength={120}
+                aria-describedby="settings-statement-count"
+                className={`
+                  textarea textarea-bordered
+                  min-h-32 w-full resize-y rounded-xl
+                  ${FIELD_CLASSES}
+                `}
+                value={form.selfStatement}
+                onChange={(event) =>
+                  handleChange("selfStatement", event.target.value)
+                }
+              />
+
+              <p
+                id="settings-statement-count"
+                className="mt-1 text-right text-xs text-plumb-muted dark:text-plumb-darkMuted"
+                aria-live="polite"
+              >
+                {form.selfStatement.length}/120
+              </p>
+            </div>
+
+            {/* Privacy */}
+            <div
+              className="
+                flex items-center justify-between gap-4
+                rounded-xl border p-4
+                border-plumb-borderStrong bg-plumb-surface
+                dark:border-plumb-darkBorderStrong
+                dark:bg-plumb-dark-elevated
+              "
+            >
+              <div className="min-w-0">
+                <label
+                  htmlFor="settings-private"
+                  className="block text-sm font-medium text-plumb-text dark:text-plumb-darkText"
+                >
+                  Private Profile
+                </label>
+
+                <p className="mt-1 text-xs leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
+                  Control who can view your profile.
+                </p>
+              </div>
+
+              <input
+                id="settings-private"
+                type="checkbox"
+                className={`
+                  toggle toggle-primary shrink-0
+                  ${BUTTON_FOCUS}
+                `}
+                checked={form.isPrivate}
+                onChange={(event) =>
+                  handleChange("isPrivate", event.target.checked)
+                }
+              />
+            </div>
+
+            {/* Writing Windows */}
+            <fieldset className="form-control space-y-3">
+              <legend className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
+                Your Writing Windows
+              </legend>
+
+              <p className="text-sm leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
+                We'll send you a prompt at these times. Show up, write something.
+              </p>
+
+              <div className="grid grid-cols-1 gap-2">
+                {SPRINT_SLOTS.map((slot) => {
+                  const selected = form.writingSprintSlots?.includes(slot.id);
+
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleSlot(slot.id)}
+                      className={`
+                        flex min-h-14 w-full items-center justify-between
+                        gap-4 rounded-xl border px-4 py-3 text-left
+                        transition-colors motion-reduce:transition-none
+                        ${BUTTON_FOCUS}
+                        ${
+                          selected
+                            ? `
+                              border-plumb-mint bg-plumb-mint/10
+                              text-plumb-ink
+                              dark:border-plumb-mintLight
+                              dark:bg-plumb-mint/15
+                              dark:text-plumb-darkText
+                            `
+                            : `
+                              border-plumb-borderStrong bg-plumb-surface
+                              text-plumb-text hover:bg-plumb-elevated
+                              dark:border-plumb-darkBorderStrong
+                              dark:bg-plumb-dark-elevated
+                              dark:text-plumb-darkText
+                              dark:hover:bg-plumb-dark-surface
+                            `
+                        }
+                      `}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span aria-hidden="true" className="text-lg">
+                          {slot.emoji}
+                        </span>
+
+                        <span className="text-sm font-medium">
+                          {slot.label}
+                        </span>
+                      </span>
+
+                      <span className="flex shrink-0 items-center gap-3">
+                        <span className="text-xs text-plumb-muted dark:text-plumb-darkMuted">
+                          {slot.time}
+                        </span>
+
+                        <span
+                          aria-hidden="true"
+                          className={`
+                            flex size-5 items-center justify-center
+                            rounded-full border-2
+                            ${
+                              selected
+                                ? "border-plumb-mint bg-plumb-mint text-white dark:border-plumb-mintLight"
+                                : "border-plumb-borderStrong dark:border-plumb-darkBorderStrong"
+                            }
+                          `}
+                        >
+                          {selected && (
+                            <svg
+                              className="size-3"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={3}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 13l4 4L19 7"
+                              />
+                            </svg>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {/* Blocked Users */}
             <button
               type="button"
               className={`
-                btn btn-outline btn-sm w-full rounded-xl
+                btn btn-outline w-full rounded-xl
                 border-plumb-borderStrong text-plumb-text
                 hover:bg-plumb-elevated
                 dark:border-plumb-darkBorderStrong
@@ -832,302 +995,44 @@ accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
                 dark:hover:bg-plumb-dark-elevated
                 ${BUTTON_FOCUS}
               `}
-              onClick={handleUseCurrentLocation}
-              disabled={locationLoading}
+              onClick={handleShowBlocked}
             >
-              {locationLoading ? "Fetching location..." : "Use Current Location"}
+              Blocked Users
             </button>
-          </div>
 
-          {/* Self Statement */}
-          <div className="form-control">
-            <label
-              htmlFor="settings-statement"
-              className="label justify-start"
-            >
-              <span className="label-text font-medium text-plumb-text dark:text-plumb-darkText">
-                Self Statement
-              </span>
-            </label>
-
-            <textarea
-              id="settings-statement"
-              maxLength={120}
-              aria-describedby="settings-statement-count"
+            {/* Save */}
+            <button
+              type="button"
               className={`
-
-                textarea textarea-bordered
-                min-h-32 w-full resize-y rounded-xl
-                ${FIELD_CLASSES}
-              `}
-              value={form.selfStatement}
-              onChange={(event) =>
-                handleChange("selfStatement", event.target.value)
-              }
-            />
-
-            <p
-              id="settings-statement-count"
-              className="mt-1 text-right text-xs text-plumb-muted dark:text-plumb-darkMuted"
-              aria-live="polite"
-            >
-              {form.selfStatement.length}/120
-            </p>
-          </div>
-
-          {/* Privacy */}
-          <div
-            className="
-              flex items-center justify-between gap-4
-              rounded-xl border p-4
-              border-plumb-borderStrong bg-plumb-surface
-              dark:border-plumb-darkBorderStrong
-              dark:bg-plumb-dark-elevated
-            "
-          >
-            <div className="min-w-0">
-              <label
-                htmlFor="settings-private"
-                className="block text-sm font-medium text-plumb-text dark:text-plumb-darkText"
-              >
-                Private Profile
-              </label>
-
-              <p className="mt-1 text-xs leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
-                Control who can view your profile.
-              </p>
-            </div>
-
-            <input
-              id="settings-private"
-              type="checkbox"
-              className={`
-                toggle toggle-primary shrink-0
+                btn w-full rounded-xl border-none
+                bg-plumb-mint text-white
+                hover:bg-plumb-mintHover
                 ${BUTTON_FOCUS}
               `}
-              checked={form.isPrivate}
-              onChange={(event) =>
-                handleChange("isPrivate", event.target.checked)
-              }
-            />
-          </div>
-{/* Notifications */}
-<section
-  className="
-    space-y-3 rounded-xl border p-4
-    border-plumb-borderStrong bg-plumb-surface
-    dark:border-plumb-darkBorderStrong
-    dark:bg-plumb-dark-elevated
-  "
->
-  <div>
-    <h3 className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
-      Notifications
-    </h3>
+              onClick={handleSubmit}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Update Profile"}
+            </button>
 
-    <p className="mt-1 text-sm leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
-      Stay updated on your application, community activity, and Plumbum.
-    </p>
-  </div>
-
-  {!isNative ? (
-    <p className="text-sm text-plumb-muted dark:text-plumb-darkMuted">
-      Push notifications are available in the Plumbum mobile app.
-    </p>
-  ) : (
-    <>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-plumb-text dark:text-plumb-darkText">
-          Notification permission
-        </span>
-
-        <span
-          className={`
-            text-sm font-medium
-            ${
-              notificationPermission === "granted"
-                ? "text-plumb-mint"
-                : "text-plumb-muted dark:text-plumb-darkMuted"
-            }
-          `}
-        >
-          {notificationPermission === "granted"
-            ? "Enabled"
-            : notificationPermission === "unknown"
-              ? "Checking..."
-              : "Not enabled"}
-        </span>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleEnableNotifications}
-        disabled={notificationLoading}
-        className={`
-          btn w-full rounded-xl
-          border-plumb-borderStrong
-          bg-plumb-surface text-plumb-text
-          hover:bg-plumb-elevated
-          dark:border-plumb-darkBorderStrong
-          dark:bg-plumb-dark-surface
-          dark:text-plumb-darkText
-          ${BUTTON_FOCUS}
-        `}
-      >
-        {notificationLoading
-          ? "Enabling..."
-          : notificationPermission === "granted"
-            ? "Refresh Notification Registration"
-            : "Enable Notifications"}
-      </button>
-    </>
-  )}
-</section>
-          {/* Writing Windows */}
-          <fieldset className="form-control space-y-3">
-            <legend className="text-sm font-medium text-plumb-text dark:text-plumb-darkText">
-              Your Writing Windows
-            </legend>
-
-            <p className="text-sm leading-relaxed text-plumb-muted dark:text-plumb-darkMuted">
-              We'll send you a prompt at these times. Show up, write something.
-            </p>
-
-            <div className="grid grid-cols-1 gap-2">
-              {SPRINT_SLOTS.map((slot) => {
-                const selected = form.writingSprintSlots?.includes(slot.id);
-
-                return (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleSlot(slot.id)}
-                    className={`
-                      flex min-h-14 w-full items-center justify-between
-                      gap-4 rounded-xl border px-4 py-3 text-left
-                      transition-colors motion-reduce:transition-none
-                      ${BUTTON_FOCUS}
-                      ${
-                        selected
-                          ? `
-                            border-plumb-mint bg-plumb-mint/10
-                            text-plumb-ink
-                            dark:border-plumb-mintLight
-                            dark:bg-plumb-mint/15
-                            dark:text-plumb-darkText
-                          `
-                          : `
-                            border-plumb-borderStrong bg-plumb-surface
-                            text-plumb-text hover:bg-plumb-elevated
-                            dark:border-plumb-darkBorderStrong
-                            dark:bg-plumb-dark-elevated
-                            dark:text-plumb-darkText
-                            dark:hover:bg-plumb-dark-surface
-                          `
-                      }
-                    `}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span aria-hidden="true" className="text-lg">
-                        {slot.emoji}
-                      </span>
-
-                      <span className="text-sm font-medium">
-                        {slot.label}
-                      </span>
-                    </span>
-
-                    <span className="flex shrink-0 items-center gap-3">
-                      <span className="text-xs text-plumb-muted dark:text-plumb-darkMuted">
-                        {slot.time}
-                      </span>
-
-                      <span
-                        aria-hidden="true"
-                        className={`
-                          flex size-5 items-center justify-center
-                          rounded-full border-2
-                          ${
-                            selected
-                              ? "border-plumb-mint bg-plumb-mint text-white dark:border-plumb-mintLight"
-                              : "border-plumb-borderStrong dark:border-plumb-darkBorderStrong"
-                          }
-                        `}
-                      >
-                        {selected && (
-                          <svg
-                            className="size-3"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={3}
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          {/* Blocked Users */}
-          <button
-            type="button"
-            className={`
-              btn btn-outline w-full rounded-xl
-              border-plumb-borderStrong text-plumb-text
-              hover:bg-plumb-elevated
-              dark:border-plumb-darkBorderStrong
-              dark:text-plumb-darkText
-              dark:hover:bg-plumb-dark-elevated
-              ${BUTTON_FOCUS}
-            `}
-            onClick={handleShowBlocked}
-          >
-            Blocked Users
-          </button>
-
-          {/* Save */}
-          <button
-            type="button"
-            className={`
-              btn w-full rounded-xl border-none
-              bg-plumb-mint text-white
-              hover:bg-plumb-mintHover
-              ${BUTTON_FOCUS}
-            `}
-            onClick={handleSubmit}
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Update Profile"}
-          </button>
-
-          {/* Delete */}
-          <button
-            type="button"
-            className={`
-              btn btn-outline w-full rounded-xl
-              border-red-700 text-red-700
-              hover:bg-red-50 hover:text-red-800
-              dark:border-red-400 dark:text-red-300
-              dark:hover:bg-red-400/10 dark:hover:text-red-200
-              ${BUTTON_FOCUS}
-            `}
-            onClick={handleDelete}
-          >
-            Delete Account
-          </button>
+            {/* Delete */}
+            <button
+              type="button"
+              className={`
+                btn btn-outline w-full rounded-xl
+                border-red-700 text-red-700
+                hover:bg-red-50 hover:text-red-800
+                dark:border-red-400 dark:text-red-300
+                dark:hover:bg-red-400/10 dark:hover:text-red-200
+                ${BUTTON_FOCUS}
+              `}
+              onClick={handleDelete}
+            >
+              Delete Account
+            </button>
           </section>
         </div>
-</main>
+      </main>
     </IonContent>
   );
 }

@@ -20,7 +20,7 @@ const fullBookmark = (
     viewBox="0 0 24 24"
     width="28"
     height="28"
-    className="text-plumb-mint dark:text-plumb-mintLight"
+    className="text-plumb-mint dark:text-plumb-softBlue"
     fill="currentColor"
     aria-hidden="true"
   >
@@ -33,7 +33,7 @@ const unfillBookmark = (
     viewBox="0 0 24 24"
     width="24"
     height="24"
-    className="text-plumb-mint dark:text-plumb-mintLight"
+    className="text-plumb-mint dark:text-plumb-softBlue"
     fill="currentColor"
     aria-hidden="true"
   >
@@ -309,7 +309,23 @@ export default function PageViewButtonRow({
       <button
         type="button"
         onClick={setCommenting}
-        className={`${styles.button.base} ${styles.button.primary}`}
+        className={`${styles.button.base} 
+           rounded-full
+   dark:border-plumb-mintLight
+    bg-plumb-mint text-white
+    shadow-sm
+    border
+    dark:border-plumb-mintLight
+    dark:bg-transparent 
+    text-plumb-mint
+    dark:text-plumb-softBlue 
+  
+    hover:shadow-md
+    dark:hover:bg-plumb-mint/15
+    dark:hover:border-plumb-mintLight
+    active:shadow-sm
+        
+        ${styles.button.primary}`}
       >
         Comment
       </button>
@@ -320,7 +336,7 @@ export default function PageViewButtonRow({
           type="button"
           onClick={onClickShare}
           aria-label="More sharing options"
-          className="text-plumb-mint dark:text-plumb-mintLight"
+          className="text-plumb-mint dark:text-plumb-softBlue"
         >
           <svg
             viewBox="0 0 24 24"

@@ -8,9 +8,8 @@ import {
   searchHashtags, // <-- new action (see note below)
 } from "../../actions/HashtagActions";
 import checkResult from "../../core/checkResult";
-const clear =(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#FFFFFF"><path d="M8.4,17L7,15.6L10.6,12L7,8.42l1.4-1.4l3.6,3.6l3.58-3.6l1.4,1.4L13.38,12l3.6,3.6L15.58,17L12,13.4L8.4,17Z"/></svg>)
+const clear =(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" className="text-plumb-ink my-auto pr-1 dark:text-plumb-surface"fill="currentColor"><path d="M8.4,17L7,15.6L10.6,12L7,8.42l1.4-1.4l3.6,3.6l3.58-3.6l1.4,1.4L13.38,12l3.6,3.6L15.58,17L12,13.4L8.4,17Z"/></svg>)
 import Context from "../../context";
-import { IonImg, IonLabel } from "@ionic/react";
 import ErrorBoundary from "../../ErrorBoundary";
 import SectionHeader from "../pieces/SectionHeader";
 

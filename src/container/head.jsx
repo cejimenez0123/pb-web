@@ -1,4 +1,3 @@
-import { useIonRouter } from "@ionic/react";
 import ProfileCircle from "../components/profile/ProfileCircle";
 import styles from "../styles/style";
 import { Capacitor } from "@capacitor/core";

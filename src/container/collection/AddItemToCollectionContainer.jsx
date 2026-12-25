@@ -30,6 +30,7 @@ import PaginatedList from "../../components/page/PaginatedList";
 import EmptyState from "../../components/general/EmptyState";
 import LoadingState from "../../components/LoadingState";
 import Pill from "../../components/Pill";
+import Paths from "../../core/paths";
 
 const PAGE_SIZE = 8;
 
@@ -480,13 +481,21 @@ export default function AddItemToCollectionContainer() {
                     Create a Room for this and other work.
                   </p>
                 </div>
-
+  <div className=" flex flex-row pl-2">
                 <Pill
                   label="New Room"
                   onClick={openCreateCollection}
+                  baseClass="mt-4  text-plumb-surface bg-plumb-mint rounded-full"
+                />
+                <div className="w-2"></div>
+                      <Pill
+                  label="View Room"
+                  onClick={()=>{router.push(Paths.collection.createRoute(routeId))}}
                   baseClass="mt-4 text-plumb-surface bg-plumb-mint rounded-full"
                 />
               </div>
+          
+                </div>
             </section>
           </div>
 

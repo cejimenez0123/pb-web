@@ -2,7 +2,7 @@
 import Paths from "../../core/paths";
 import styles from "../../styles/style";
 import shortName from "../../core/shortName";
-
+import CollectionAccessButton from "../collection/CollectionAccessButton"
 
 function formatRoomType(type) {
   if (!type) return "";
@@ -93,8 +93,14 @@ export default function RoomPreview({ room, router }) {
 
       <CollectionAccessButton
         collection={room}
+        requestedRole="reader"
       />
     </article>
   );
 }
 
+  // collection,
+  // requestedRole = "reader",
+  // initialStatus,
+  // className = "",
+  // onAccessChange,

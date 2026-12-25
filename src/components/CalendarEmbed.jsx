@@ -468,7 +468,8 @@ if (data?.story?.id) {
               {event.description}
             </p>
           )}
-
+<div className="flex justify-between flex-row  "> 
+  <span></span>
           {event.organizerLink && (
             <button
               type="button"
@@ -482,12 +483,13 @@ if (data?.story?.id) {
               className={[
                 styles.button.base,
                 styles.button.primary,
-                "mt-4 w-full min-h-11",
+                "mt-4 w-full max-w-[12em] min-h-11",
               ].join(" ")}
             >
               View Organizer
             </button>
           )}
+          </div>
         </div>
       ),
 
@@ -497,7 +499,7 @@ if (data?.story?.id) {
   const renderEvent = (event, index) => (
     <li key={`${event.googleLink || event.summary}-${index}`}
     
-    className="px-2">
+    className={["px-2"]}>
       <article
         className={[
           styles.event.card,
@@ -506,11 +508,13 @@ if (data?.story?.id) {
       >
         <div className="flex justify-between gap-4">
           <div
-            className="flex min-w-0 flex-1 flex-col"
+           onClick={() => handleDialogOpen(event)}
+             className={  ["   flex min-w-0 flex-1 flex-col px-2",styles.pageShell.body].join(" ")}
+     
           >
             <button
               type="button"
-              onClick={() => handleDialogOpen(event)}
+             
               aria-label={`View details for ${event.summary}`}
               className={[
                 "w-full min-h-11 text-left rounded",

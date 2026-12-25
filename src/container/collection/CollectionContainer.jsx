@@ -555,6 +555,7 @@ useIonViewWillEnter(() => {
           ].join(" ")}
         >
           <PlumbHead
+          
             onClick={() => router.goBack()}
             title={collection.title}
             backText="Room"
@@ -566,7 +567,7 @@ useIonViewWillEnter(() => {
 
           {/* Room actions */}
 
-          <section className="border-b border-card-border dark:border-white/10">
+          <section className="border-b pb-4 border-card-border dark:border-white/10">
             <div className="mx-auto mt-4 flex max-w-2xl flex-wrap items-center gap-2 p-2">
               <PlumbButton
                 currentProfile={currentProfile}
@@ -660,7 +661,7 @@ useIonViewWillEnter(() => {
           {/* Room tabs */}
 
           <section>
-            <div className={styles.tabs.pill.container}>
+            <div className={[styles.tabs.pill.container," mt-4  "].join(" ")}>
               <TabBar
                 tabs={tabs}
                 active={tab}
