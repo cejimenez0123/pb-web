@@ -387,7 +387,7 @@ if (!canSee || !canAdd) {
 label={"Add to Room"}
 
 title={colInView.title}
-purpose=" Select stories or Rooms to
+details=" Select stories or Rooms to
                   include."
                   buttons={[             <div
                     onClick={() =>

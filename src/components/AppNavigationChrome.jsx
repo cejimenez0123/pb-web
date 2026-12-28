@@ -25,9 +25,7 @@ const showBackPath = [Paths.editor.pre,Paths.page.pre,Paths.collection.pre,Paths
 
   const hiddenLoggedOut = [
    Paths.onboard,
-   
-    Paths.onboard,
-    
+    Paths.login,
     Paths.signup,
     Paths.register,
     "/reset-password",

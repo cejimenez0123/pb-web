@@ -34,6 +34,9 @@ const EMPTY_ARRAY = [];
 | CONTENT HUB
 |--------------------------------------------------------------------------
 */
+const hour = new Date().getHours();
+const isMorning = hour >= 5 && hour < 12;
+
 
 function ContentHubContainer() {
   return (
@@ -447,9 +450,8 @@ showPrompt({
           onRooms={goToRooms}
           onWorkshop={goToWorkshop}
         />
-<FeaturedEventSection events={eventCol?.storyIdList?.map(s=>s.story)||[]} currentProfile={currentProfile} onViewEvents={goToEvents}/>
 
-
+<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
      <OpenWorkSection
   stories={openStories}
   suggestedEvent={suggestedEvent}
@@ -457,20 +459,43 @@ showPrompt({
   onSelectStory={goToStory}
   onSelectEvent={handleSelectSuggestedEvent}
 />
-<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
+
+
+
+
+</div>
+<div className={styles.pageShell.body}>
+{isMorning?<><div className={[styles.pageShell.section].join(" ")}>
+  <RecommendedPromptsSection
+  profile={currentProfile}
+/>
+</div><div className={styles.pageShell.section}>
+  <FeaturedEventSection events={eventCol?.storyIdList?.map(s=>s.story)||[]} currentProfile={currentProfile} onViewEvents={goToEvents}/>
+</div></>:<>
+
+<div className={styles.pageShell.section}>
+  <FeaturedEventSection events={eventCol?.storyIdList?.map(s=>s.story)||[]} currentProfile={currentProfile} onViewEvents={goToEvents}/>
+</div>
+<div className={[styles.pageShell.section].join(" ")}>
   <RecommendedPromptsSection
   profile={currentProfile}
 />
 </div>
-<div className={styles.pageShell.section}>
+</>
+}
+</div>
+<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
 <SectionHeader 
 title={"Home"}
-description={"This is for you, curate your space."}
-eyebrow={"Your Feed"}
-
+description={"Curate your space. Keep up with what your community is creating."}
+eyebrow={"Your Place"}
+ action={"+ Add"}
+   
+    onAction={()=>{
+      router.push(Paths.addToCollection.createRoute(homeCol.id))
+    }}
 
 />
-
 <CollectionFeed
   collection={homeCol}
   fetcher={fetchCollectionFeed}
@@ -583,51 +608,8 @@ function HomeHeader({
   );
 }
 
-/*
-|--------------------------------------------------------------------------
-| UPCOMING EVENTS
-|--------------------------------------------------------------------------
-*/
 
 
-
-/*
-|--------------------------------------------------------------------------
-| STILL OPEN
-|--------------------------------------------------------------------------
-*/
-
-
-
-
-/*
-|--------------------------------------------------------------------------
-| WORK LIST
-|--------------------------------------------------------------------------
-*/
-
-
-
-
-/*
-|--------------------------------------------------------------------------
-| ROOMS PREVIEW
-|--------------------------------------------------------------------------
-*/
-
-
-/*
-|--------------------------------------------------------------------------
-| ROOM GRID
-|--------------------------------------------------------------------------
-*/
-
-
-/*
-|--------------------------------------------------------------------------
-| HELPERS
-|--------------------------------------------------------------------------
-*/
 
 
 

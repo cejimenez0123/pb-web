@@ -2,7 +2,7 @@ import ProfileCircle from "../components/profile/ProfileCircle";
 import styles from "../styles/style";
 import { Capacitor } from "@capacitor/core";
 
-function PlumbHead({isWorkshop=null,buttons=[],label=null,onClick,title="Untitled",yesBackText=false,backText="Rooms",type,purpose="",isPrivate=false,profile=null}){
+function PlumbHead({isWorkshop=null,buttons=[],label=null,onClick,title="Untitled",yesBackText=false,backText="Rooms",type,details="",isPrivate=false,profile=null}){
 const isNative = Capacitor.isNativePlatform()
 
     return( <section className={styles.pageShell.head}>
@@ -89,7 +89,7 @@ const isNative = Capacitor.isNativePlatform()
                 {title || "Untitled Room"}
               </h1>
 
-              {purpose && (
+              {details && (
                 <p
                   className="
                     mt-5
@@ -101,7 +101,7 @@ const isNative = Capacitor.isNativePlatform()
                     sm:text-lg
                   "
                 >
-                  {purpose}
+                  {detailss}
                 </p>
               )}
 

@@ -487,12 +487,7 @@ export default function AddItemToCollectionContainer() {
                   onClick={openCreateCollection}
                   baseClass="mt-4  text-plumb-surface bg-plumb-mint rounded-full"
                 />
-                <div className="w-2"></div>
-                      <Pill
-                  label="View Room"
-                  onClick={()=>{router.push(Paths.collection.createRoute(routeId))}}
-                  baseClass="mt-4 text-plumb-surface bg-plumb-mint rounded-full"
-                />
+          
               </div>
           
                 </div>

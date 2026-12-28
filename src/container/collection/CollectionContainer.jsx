@@ -570,6 +570,8 @@ useIonViewWillEnter(() => {
           
             onClick={() => router.goBack()}
             title={collection.title}
+            details={collection.purpose}
+            // description={collection.d}
             backText="Room"
             yesBackText={!isNative}
             profile={collection.profile}

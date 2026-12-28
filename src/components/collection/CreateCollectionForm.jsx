@@ -25,6 +25,7 @@ const INITIAL_FORM = {
   name: "",
   purpose: "",
   isPrivate: true,
+  isDiscoverable: false,
   isOpenCollaboration: false,
 };
 
@@ -61,7 +62,7 @@ function SettingRow({ id, title, description, action }) {
   return (
     <div className="
       flex flex-col gap-3 py-2
-      sm:flex-row sm:items-center sm:justify-between
+      sm:flex-row sm:items-center justify-between sm:justify-between sm:max-w-[40rem]
     ">
       <div className="min-w-0">
         <label
@@ -201,15 +202,16 @@ export default function CreateCollectionForm({
 
       // 1. Create the Room only once.
       if (!pending) {
-        const result = await dispatch(
-          createCollection({
-            title: name,
-            purpose,
-            isPrivate: formData.isPrivate,
-            profileId: currentProfile.id,
-            isOpenCollaboration: formData.isOpenCollaboration,
-          })
-        );
+  const result = await dispatch(
+  createCollection({
+    title: name,
+    purpose,
+    isPrivate: formData.isPrivate,
+    isDiscoverable: formData.isDiscoverable,
+    profileId: currentProfile.id,
+    isOpenCollaboration: formData.isOpenCollaboration,
+  })
+);
 
         const payload = await resolveAction(
           result,
@@ -541,7 +543,44 @@ export default function CreateCollectionForm({
           </label>
         </div>
       </fieldset>
+{/* Discoverability */}
+<fieldset disabled={disabled}>
+  <legend className="
+    mb-2 text-xs font-semibold uppercase
+    tracking-[0.12em] text-plumb-muted
+    dark:text-plumb-darkMuted
+  ">
+    Discoverability
+  </legend>
 
+  <SettingRow
+    id="discoverable"
+    title="Show in search and discovery"
+    description={
+      formData.isPrivate
+        ? "People can find this Room, but its contents remain private. They'll need an approved role to read it."
+        : "Let people find this Room through search and discovery."
+    }
+    action={
+      <input
+        id="discoverable"
+        type="checkbox"
+        name="isDiscoverable"
+        checked={formData.isDiscoverable}
+        onChange={handleChange}
+        aria-describedby="discoverable-description"
+        className="
+          h-5 w-5 cursor-pointer rounded
+          accent-plumb-mint
+          focus-visible:outline-none
+          focus-visible:ring-2 focus-visible:ring-plumb-focus
+          focus-visible:ring-offset-2
+          dark:focus-visible:ring-offset-plumb-dark-surface
+        "
+      />
+    }
+  />
+</fieldset>
       {/* Collaboration */}
       <fieldset disabled={disabled}>
         <legend className="
@@ -555,7 +594,11 @@ export default function CreateCollectionForm({
         <SettingRow
           id="open-collaboration"
           title="Open collaboration"
-          description="People who can find this Room can add to it when collaboration is open."
+         description={
+  formData.isOpenCollaboration
+    ? "People can contribute without needing individual approval. Their contribution role is determined by the Room's follower role."
+    : "People need approval before they can contribute to this Room."
+}
           action={
             <input
               id="open-collaboration"
