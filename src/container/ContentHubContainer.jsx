@@ -352,15 +352,6 @@ const dispatch = useDispatch()
     }
   };
 
-  const goToRoom = (profileToCollection) => {
-    const collection = profileToCollection?.collection;
-
-    if (!collection?.id) return;
-
-    router.push(
-      Paths.collection.createRoute(collection.id)
-    );
-  };
 
   /*
   |--------------------------------------------------------------------------
@@ -450,8 +441,8 @@ showPrompt({
           onRooms={goToRooms}
           onWorkshop={goToWorkshop}
         />
-
-<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
+<div >
+<div className={[styles.pageShell.section].join(" ")}>
      <OpenWorkSection
   stories={openStories}
   suggestedEvent={suggestedEvent}
@@ -460,16 +451,15 @@ showPrompt({
   onSelectEvent={handleSelectSuggestedEvent}
 />
 
-
-
-
 </div>
-<div className={styles.pageShell.body}>
+
+
 {isMorning?<><div className={[styles.pageShell.section].join(" ")}>
   <RecommendedPromptsSection
   profile={currentProfile}
 />
-</div><div className={styles.pageShell.section}>
+</div>
+<div className={styles.pageShell.section}>
   <FeaturedEventSection events={eventCol?.storyIdList?.map(s=>s.story)||[]} currentProfile={currentProfile} onViewEvents={goToEvents}/>
 </div></>:<>
 
@@ -483,8 +473,8 @@ showPrompt({
 </div>
 </>
 }
-</div>
-<div className={[styles.pageShell.section,styles.pageShell.body].join(" ")}>
+
+<div className={[styles.pageShell.section].join(" ")}>
 <SectionHeader 
 title={"Home"}
 description={"Curate your space. Keep up with what your community is creating."}
@@ -512,6 +502,8 @@ eyebrow={"Your Place"}
     />
   }
 />
+
+</div>
 </div>
       </div>
     </div>

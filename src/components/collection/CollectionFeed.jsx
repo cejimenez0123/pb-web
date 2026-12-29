@@ -79,25 +79,6 @@ useEffect(() => {
     }
   };
 }, [refreshRef, refresh]);
-  // const {
-  //   page,
-  //   setPage,
-  //   items,
-  //   isLoading,
-  //   hasMore,
-  //   retry,
-  //   error,
-  // } = usePaginatedResource({
-  //   cacheKey: `collection-feed:${collectionId}`,
-  //   fetcher,
-  //   params: {
-  //     id: collectionId,
-  //   },
-  //   pageSize,
-  //   enabled: Boolean(collectionId && fetcher),
-  //   infinite: true,
-  //   select: selectFeedResponse,
-  // });
 
   // ─── Loading ──────────────────────────────────────────────────────────────
 

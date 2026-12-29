@@ -63,7 +63,7 @@ function EditorFooter({ pageInView,  openConfirmDeleteDialog }) {
               aria-expanded={openHashtag}
               aria-controls="editor-hashtag-panel"
          
-               className={[styles.button.base," ",styles.button.iconUtility].join(" ")}
+               className={[styles.button.base," border-plumb-softBlue border-1 ",styles.button.iconUtility].join(" ")}
          
             >
               {TAG_ICON}

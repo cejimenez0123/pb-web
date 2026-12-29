@@ -12,6 +12,7 @@ import { getMyCollections } from "../../actions/CollectionActions";
 import styles from "../../styles/style";
 import usePaginatedResource from "../../core/usePaginatedResource";
 import { setPageInView } from "../../actions/PageActions";
+import { createStory } from "../../actions/StoryActions";
 
 export default function WriteContainer() {
   const router = useIonRouter();
@@ -47,8 +48,42 @@ const rooms = colRes.items;
     (state) => state.books.loading
   );
 
+const handleImport = useCallback(
+  async ({ title, html }) => {
+    if (!profileId || typeof html !== "string" || !html.trim()) {
+      return;
+    }
 
+    try {
+      const result = await dispatch(
+        createStory({
+          profileId,
+          title: title?.trim() || "Untitled",
+          data: html,
+          isPrivate: true,
+          commentable: false,
+          type: "html",
+        })
+      ).unwrap();
 
+      const story = result?.story;
+
+      if (!story?.id) {
+        throw new Error("Story creation did not return a story ID.");
+      }
+
+      dispatch(setPageInView({ page: story }));
+
+      router.push(
+        Paths.editor.createRoute(story.id),
+        "forward"
+      );
+    } catch (error) {
+      console.error("Unable to create imported story:", error);
+    }
+  },
+  [dispatch, profileId, router]
+);
   /* -----------------------------------------------------
      Debounce search
   ----------------------------------------------------- */
@@ -113,20 +148,21 @@ Paths.editor.createRoute(story.id)
   return (
     <IonContent>
       <main className={[styles.pageShell.base].join(" ")}>
-        <WriteLanding
-          search={search}
-          onSearch={setSearch}
-          stories={stories}
-          rooms={rooms}
-          profileCollections={
-            currentProfile.profileToCollections ?? []
-          }
-          storiesLoading={storiesLoading}
-          roomsLoading={roomsLoading}
-          onBegin={handleBegin}
-          onSelectStory={handleSelectStory}
-          onSelectRoom={handleSelectRoom}
-        />
+    <WriteLanding
+  search={search}
+  onSearch={setSearch}
+  stories={stories}
+  rooms={rooms}
+  profileCollections={
+    currentProfile.profileToCollections ?? []
+  }
+  storiesLoading={storiesLoading}
+  roomsLoading={roomsLoading}
+  onBegin={handleBegin}
+  onSelectStory={handleSelectStory}
+  onSelectRoom={handleSelectRoom}
+  onImport={handleImport}
+/>
       </main>
     </IonContent>
   );

@@ -1,29 +1,16 @@
 
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { FilePicker } from "@capawesome/capacitor-file-picker";
+
 import styles from "../../styles/style";
 import GoogleDrivePicker from "../GoogleDrivePicker";
 
-const ACCEPTED_FILE_TYPES = ".pdf,.txt,.doc,.docx";
-
-const ACCEPTED_MIME_TYPES = [
-  "application/pdf",
-  "text/plain",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
-
-const ACCEPTED_EXTENSIONS = [".pdf", ".txt", ".doc", ".docx"];
-
-function isSupportedFile(file) {
-  const extension = `.${file.name.split(".").pop()?.toLowerCase()}`;
-
-  return (
-    ACCEPTED_MIME_TYPES.includes(file.type) ||
-    ACCEPTED_EXTENSIONS.includes(extension)
-  );
-}
+import {
+  ACCEPTED_FILE_TYPES,
+  ACCEPTED_MIME_TYPES,
+  isSupportedFile,
+} from "../../utils/importConfig"
 
 async function nativeFileToFile(pickedFile) {
   let blob;
@@ -45,7 +32,10 @@ async function nativeFileToFile(pickedFile) {
   }
 
   return new File([blob], pickedFile.name, {
-    type: pickedFile.mimeType || blob.type || "application/octet-stream",
+    type:
+      pickedFile.mimeType ||
+      blob.type ||
+      "application/octet-stream",
   });
 }
 
@@ -59,17 +49,16 @@ function isPickerCancellation(error) {
   );
 }
 
-export default function ImportWorkSection({
-  onFileSelected,
-  onGoogleFilePicked,
-}) {
+export default function ImportWorkSection({ onImport }) {
   const inputRef = useRef(null);
+
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
   const [isPicking, setIsPicking] = useState(false);
 
-  const handleFiles = (fileList) => {
+  const handleFiles = async (fileList) => {
     const file = fileList?.[0];
+
     if (!file) return;
 
     if (!isSupportedFile(file)) {
@@ -78,7 +67,13 @@ export default function ImportWorkSection({
     }
 
     setError("");
-    onFileSelected(file);
+
+    try {
+      await onImport?.(file);
+    } catch (err) {
+      console.error("Document import failed:", err);
+      setError("We couldn't import that document. Please try again.");
+    }
   };
 
   const handleChooseFile = async () => {
@@ -100,29 +95,33 @@ export default function ImportWorkSection({
       });
 
       const pickedFile = result.files?.[0];
+
       if (!pickedFile) return;
 
       const file = await nativeFileToFile(pickedFile);
-      handleFiles([file]);
+
+      await handleFiles([file]);
     } catch (err) {
       if (isPickerCancellation(err)) return;
 
       console.error("Unable to import selected file:", err);
+
       setError("We couldn't open that file. Please try another one.");
     } finally {
       setIsPicking(false);
     }
   };
 
-  const handleInputChange = (event) => {
-    handleFiles(event.target.files);
+  const handleInputChange = async (event) => {
+    await handleFiles(event.target.files);
     event.target.value = "";
   };
 
-  const handleDrop = (event) => {
+  const handleDrop = async (event) => {
     event.preventDefault();
     setDragging(false);
-    handleFiles(event.dataTransfer.files);
+
+    await handleFiles(event.dataTransfer.files);
   };
 
   const cardClassName = [
@@ -143,53 +142,55 @@ export default function ImportWorkSection({
         </p>
       </div>
 
-      <div className={styles.importWork.grid}>
-        <button
-          type="button"
-          onClick={handleChooseFile}
-          disabled={isPicking}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={cardClassName}
-          aria-describedby={error ? "import-file-error" : undefined}
-        >
-          <div className="flex h-full flex-col justify-between gap-8">
-            <div>
-              <p className={styles.importWork.cardTitle}>
-                {dragging
-                  ? "Drop it here"
-                  : isPicking
-                    ? "Opening files…"
-                    : "From your device"}
-              </p>
+      <div className={"flex flex-row space-x-4"}>
+<button
+  type="button"
+  onClick={handleChooseFile}
+  disabled={isPicking}
+  onDragOver={(event) => {
+    event.preventDefault();
+    setDragging(true);
+  }}
+  onDragLeave={() => setDragging(false)}
+  onDrop={handleDrop}
+  className={`
+    ${styles.button.base}
+    ${styles.button.secondary}
+    group inline-flex min-h-0 w-fit max-w-full
+    items-center gap-2 rounded-full px-3 py-2
+    text-sm font-medium
+    transition-all duration-200
+    hover:-translate-y-px
+    active:translate-y-0
+    ${dragging ? "border-emerald-600 bg-emerald-50" : ""}
+    disabled:cursor-wait disabled:opacity-60
+  `}
+>
+  <span
+    aria-hidden="true"
+    className="text-base leading-none"
+  >
+    {dragging ? "↓" : "＋"}
+  </span>
 
-              <p className={styles.importWork.cardDescription}>
-                PDF, TXT, or Word document.
-              </p>
-            </div>
+  <span className="whitespace-nowrap">
+    {dragging
+      ? "Drop your document"
+      : isPicking
+        ? "Opening files…"
+        : "From your device"}
+  </span>
 
-            <span className={styles.importWork.cardAction}>
-              {isPicking ? "Please wait…" : "Choose a file →"}
-            </span>
-          </div>
-        </button>
-
-        <input
-          ref={inputRef}
-          type="file"
-           accept=".jpg,.jpeg,.png,.heic,.heif,.svg,image/jpeg,image/png,image/heic,image/heif,image/svg+xml"
-
-          // accept={ACCEPTED_FILE_TYPES}
-          onChange={handleInputChange}
-          className="sr-only"
-          aria-label="Choose a document to import"
-        />
-
-        <GoogleDrivePicker onFilePicked={onGoogleFilePicked} />
+  {!dragging && !isPicking && (
+    <span
+      aria-hidden="true"
+      className="text-xs opacity-60"
+    >
+      →
+    </span>
+  )}
+</button>
+        <GoogleDrivePicker onFilePicked={onImport} />
       </div>
 
       {error && (

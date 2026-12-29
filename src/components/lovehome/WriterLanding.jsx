@@ -6,6 +6,7 @@ import StoryCard from "./StoryCard";
 import SectionHeader from "../pieces/SectionHeader";
 import { useDialog } from "../../domain/usecases/useDialog";
 import LoadingState from "../LoadingState";
+import ImportWorkSection from "../page/ImportWorkSection";
 
 const EMPTY_ARRAY = [];
 
@@ -192,54 +193,6 @@ function ProfileCollectionPill({
   );
 }
 
-// function ProfileCollectionPill({
-//   relationship,
-//   collection,
-//   onSelect,
-// }) {
-//   const collectionId = getCollectionId(relationship);
-
-//   if (!collectionId) return null;
-
-//   const title =
-//     relationship?.collection?.title ||
-//     collection?.title ||
-//     formatProfileCollectionType(relationship?.type);
-
-//   return (
-//     <button
-//       type="button"
-//       onClick={() =>
-//         onSelect?.({
-//           id: collectionId,
-//           title,
-//         })
-//       }
-//       className="
-//         inline-flex
-//         max-w-full
-//         items-center
-//         gap-2
-//         rounded-full
-//         border
-//         border-soft/15
-//         px-3
-//         py-1.5
-//         text-left
-//         text-xs
-//         text-soft/70
-//         transition-colors
-//         hover:bg-soft/5
-//         dark:border-cream/10
-//         dark:text-cream/65
-//         dark:hover:bg-cream/5
-//       "
-//     >
-//       <span className="truncate">{title}</span>
-//     </button>
-//   );
-// }
-
 /* -------------------------------------------------------
    Room card
 ------------------------------------------------------- */
@@ -345,6 +298,7 @@ function RoomCard({ room, onSelect }) {
 export default function WriteLanding({
   stories = EMPTY_ARRAY,
   rooms = EMPTY_ARRAY,
+  onImport,
   profileCollections = EMPTY_ARRAY,
   storiesLoading = false,
   roomsLoading = false,
@@ -595,20 +549,10 @@ export default function WriteLanding({
     Begin something new
     <span aria-hidden="true" className="ml-3">→</span>
   </button>
+{/* <ImportWorkSection onImport={onImport} /> */}
 </div>
 
-        {/* <div className="mt-8 ">
-          <div
-            type="button"
-            onClick={onBegin}
-            className={[
-              styles.button.base,
-              styles.button.primary,"  border-1 border w-0 dark:border-plumb-mintLigh "
-            ].join(" ")}
-          >
-            Begin something new
-          </div>
-        </div> */}
+
 
         {/* Workspace */}
 

@@ -26,8 +26,7 @@ function GoogleLoginInner({ drive, onUserSignIn }) {
   const [signedIn, setSignedIn] = useState(false);
   const [gisLoaded, setGisLoaded] = useState(false);
   const {showPrompt,closeAlert} = useAlert();
-  const [accessToken, setAccessToken] = useState(null);
-  const [idToken, setIdToken] = useState(null);
+
 
   const googleButtonRef = useRef(null);
   const isNative =Capacitor.isNativePlatform()
