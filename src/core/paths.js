@@ -1,7 +1,4 @@
 
-import { PageType } from "./constants";
-
-
 
 const Paths ={
     search:"/search",
@@ -54,16 +51,7 @@ const Paths ={
     },
     login: `/login`,
     
-    editPage:{
-        pre:"/s",
-        route:`/s/:type/edit/:id`,
-        createRoute:(id,type)=>{
-            let addType = type
-            if(type==PageType.text){
-                addType = "text"
-            }
-            return `/s/${addType}/edit/${id}`
-        }},
+   
 
     addToCollection:{
         pre:"/col",

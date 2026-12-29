@@ -109,9 +109,8 @@ const setPagesInView = createAction("pages/setPagesInView", (params)=> {
 })
 const setEditingPage = createAction("pages/setEditingPage", (params)=> {
 
-  const {page} = params
-  return  {payload:
-    page}
+
+  return  params
     
   
 })

@@ -13,7 +13,7 @@ import Context from "../../context";
 import ErrorBoundary from "../../ErrorBoundary";
 import SectionHeader from "../pieces/SectionHeader";
 
-export function HashtagForm({ item,effectiveId, type = "story" }) {
+export function HashtagForm({ item,routeId, type = "story" }) {
   const { setError } = useContext(Context);
   const isStory = type === "story";
   const dispatch = useDispatch();
@@ -27,8 +27,8 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
 
   const fetchHashtags = (item) => {
     const action = isStory
-      ? fetchStoryHashtags({ profile: currentProfile, storyId: effectiveId })
-      : fetchCollectionHashtags({ profile: currentProfile, colId: effectiveId });
+      ? fetchStoryHashtags({ profile: currentProfile, storyId:routeId })
+      : fetchCollectionHashtags({ profile: currentProfile, colId:routeId });
     dispatch(action).then(async res =>await
       checkResult(res, payload => setHashtags(payload.hashtags), () => {})
     );
@@ -57,7 +57,7 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
           }
         });
     } else {
-      dispatch(createHashtagPage({ name: clean, storyId: effectiveId, profile: currentProfile }))
+      dispatch(createHashtagPage({ name: clean, storyId:routeId, profile: currentProfile }))
         .then(async res => await checkResult(res, payload => {
           if (payload) setHashtags(prev => [...prev, payload.hashtag]);
           setInputValue("");
@@ -69,7 +69,7 @@ export function HashtagForm({ item,effectiveId, type = "story" }) {
   const deleteHashtag = (hash) => {
     const action = isStory
       ? deleteHashtagStory({ hashtagStoryId: hash.id })
-      : deleteHashtagCollection({ colId: effectiveId, hashId: hash.id });
+      : deleteHashtagCollection({ colId:routeId, hashId: hash.id });
     dispatch(action).then( async res =>
    await   checkResult(res, () => fetchHashtags(item), () => {})
     );

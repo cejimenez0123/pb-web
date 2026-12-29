@@ -126,22 +126,7 @@ const collectionFeedRefreshRef = useRef(null);
     String(collection.id) === String(id)
   );
 
-  // -------------------------------------------------------
-  // Fetch fresh data whenever this view is entered.
-  //
-  // This does not control rendering or clear existing Redux data.
-  // Cached matching data remains visible while the request runs.
-  // -------------------------------------------------------
 
-// useIonViewWillEnter(() => {
-//   if (!id) return;
-
-//   dispatch(
-//     currentProfile?.id
-//       ? fetchCollectionProtected({ id })
-//       : fetchCollection({ id })
-//   );
-// }, [id, currentProfile?.id, dispatch]);
 useIonViewWillEnter(() => {
   if (!id) return;
 
@@ -698,18 +683,7 @@ useIonViewWillEnter(() => {
       />
     }
   />
-                // <CollectionFeed
-                //   key={collection.id}
-                //   collection={collection}
-                //   fetcher={fetchCollectionFeed}
-                //   pageSize={12}
-                //   router={router}
-                //   emptyState={
-                //     <EmptyRoomContent
-                //       message="Nothing in this room yet."
-                //     />
-                //   }
-                // />
+    
               )}
 
               {tab === TABS.MEMBERS && (

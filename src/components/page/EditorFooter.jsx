@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import HashtagForm from "../hashtag/HashtagForm";
 import styles from "../../styles/style";
+import grabId from "../../core/grabId";
 
 const DELETE_ICON = (
   <svg
@@ -36,13 +37,13 @@ const TAG_ICON = (
   </svg>
 );
 
-function EditorFooter({ pageInView,routeId, effectiveId, openConfirmDeleteDialog }) {
-
+function EditorFooter({ pageInView,  openConfirmDeleteDialog }) {
+  const routeId = grabId(location.pathname);
   const [openHashtag, setOpenHashtag] = useState(false);
   const pathname = typeof window !== "undefined" ? window.location.pathname : "";
   const isEditorRoute = pathname.split("/").pop() !== "edit";
   const isExistingStory = Boolean(
-    effectiveId && isEditorRoute && effectiveId !== "new"
+   routeId && isEditorRoute &&routeId !== "new"
   );
 
   return (
@@ -121,7 +122,7 @@ function EditorFooter({ pageInView,routeId, effectiveId, openConfirmDeleteDialog
                   )}
                   <div >
                   <HashtagForm 
-               effectiveId={ effectiveId}
+              routeId={routeId}
                   item={pageInView} type="story" />
                 </div>
                 </div>

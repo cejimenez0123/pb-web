@@ -7,7 +7,7 @@ import RoleForm from "../role/RoleForm";
 
 
 function TopBarDropdown({
-  id, router, editPage, openFeedback, handleChange,
+  id, router, page, openFeedback, handleChange,
    parameters, 
   openGoogleDrive
 }) {
@@ -50,7 +50,7 @@ const liClass=" dark:bg-base-bg dark:border-b dark:border-1 dark:border-plumb-su
         className="dropdown-content menu  bg-plumb-paper dark:bg-plumb-dark-surface text-center rounded-box shadow-lg z-[10] py-2"
         style={{ minWidth: "12rem" }}
       >
-                {editPage && (
+                {page && (
   <li
   className={liClass}
   
@@ -75,7 +75,7 @@ const liClass=" dark:bg-base-bg dark:border-b dark:border-1 dark:border-plumb-su
         )}
 
     
-        {editPage && (
+        {page && (
           <li 
            className={liClass}
           // className="dark:text-plumb-surface pt-3 pb-2 text-center cursor-pointer"
