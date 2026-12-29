@@ -114,7 +114,7 @@ export function HashtagForm({ item,routeId, type = "story" }) {
             {visibleSuggestions.map((s) => (
               <button
                 type="button"
-                // key={effectiveId ?? s.name}
+            
                 onClick={() => addHashtag(s.name)}
                 className="px-2 py-1 text-sm rounded-lg border border-soft text-soft hover:bg-button-secondary-bg hover:text-white transition-colors"
               >

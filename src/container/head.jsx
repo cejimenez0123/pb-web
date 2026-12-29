@@ -101,7 +101,7 @@ const isNative = Capacitor.isNativePlatform()
                     sm:text-lg
                   "
                 >
-                  {detailss}
+                  {details}
                 </p>
               )}
 

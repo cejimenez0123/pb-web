@@ -988,8 +988,9 @@ const handleView = ()=>{
         disagreeText: "Close",
         scrollY: false,
         text: (
-  <FeedbackDialog
+<FeedbackDialog
   page={pageInView}
+  description={parameters.description}
   isFeedback={isFeedback}
   handleChange={(value) =>
     handleChange("description", value)
