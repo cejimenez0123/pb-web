@@ -1064,7 +1064,7 @@ const isNative = Capacitor.isNativePlatform()
                   {openHashtag && (
                     <div className="px-5 sm:px-6 pb-6">
                       <HashtagForm
-                            effectiveId={colInView.id}
+                            routeId={colInView.id}
                         item={colInView}
                         type="collection"
                       />

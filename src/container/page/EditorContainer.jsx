@@ -492,7 +492,7 @@ const saveChangesNow = async (changes = {}) => {
    * INITIALIZE LOADED STORY
    * ---------------------------------------------------------
    */
-const setStory = useCallback((story) => {
+const setStory = useCallback((story, serverStory = story) => {
   if (!story?.id) return;
 
   const storyType = normalizeType(story.type || sliceType);
@@ -504,20 +504,28 @@ const setStory = useCallback((story) => {
     authorId: story.authorId ?? currentProfile?.id ?? null,
     profileId: story.profileId ?? currentProfile?.id ?? "",
     profile: currentProfile ?? null,
-    page: story,
+    page: serverStory,
   };
 
   hasLoadedRef.current = true;
-  lastSavedRef.current = getEditableSnapshot(loadedParameters);
+
+  // The server version is the baseline, not the cached draft.
+  lastSavedRef.current = getEditableSnapshot(serverStory);
 
   parametersRef.current = loadedParameters;
   setParameters(loadedParameters);
 
-  dispatch(setPageInView({ page: story }));
+  dispatch(setPageInView({ page: serverStory }));
   dispatch(setPageType({ type: storyType }));
   dispatch(setHtmlContent(loadedParameters.data));
 
-  setIsSaved(true);
+  setIsSaved(
+    snapshotsMatch(
+      getEditableSnapshot(loadedParameters),
+      lastSavedRef.current
+    )
+  );
+
   setSaveError(false);
 }, [currentProfile, dispatch, sliceType]);
   /*
@@ -569,13 +577,8 @@ useEffect(() => {
 const loadStory = useCallback(async () => {
   if (!routeId || !isIdValid) return;
 
-  // The current Redux page is already the right story.
-  // if (pageInView?.id === routeId) {
-  //   setStory(pageInView);
-  //   return;
-  // }
-
   try {
+    // 1. Fetch the server-backed story.
     const response = await dispatch(
       getStory({ id: routeId })
     ).unwrap();
@@ -584,23 +587,66 @@ const loadStory = useCallback(async () => {
       throw new Error("The requested story could not be loaded.");
     }
 
-    // Don't apply an old request to a different route.
+    const serverStory = response.story;
+
+    // 2. Make sure we're still on the same route.
     if (grabId(router.routeInfo.pathname) !== routeId) {
       return;
     }
 
-    setStory(response.story);
+    // 3. Look for a locally cached draft.
+    let storyToLoad = serverStory;
+
+    if (currentProfile?.id) {
+      const cached = await getDraft(
+        currentProfile.id,
+        serverStory.id
+      );
+
+      // 4. Prefer the cache only when it contains unsynced work.
+      const hasUnsyncedDraft =
+        cached &&
+        cached.revision > cached.syncedRevision;
+
+        
+      if (hasUnsyncedDraft) {
+       storyToLoad = hasUnsyncedDraft
+  ? {
+      ...serverStory,
+      ...cached.draft,
+      id: serverStory.id,
+      authorId: serverStory.authorId,
+      profileId: serverStory.profileId,
+    }
+  : serverStory;
+
+      }
+    }
+
+    // 5. Check the route again after the cache read.
+    if (grabId(router.routeInfo.pathname) !== routeId) {
+      return;
+    }
+
+    // 6. Initialize the editor with the correct version.
+    setStory(storyToLoad);
+
   } catch (error) {
     showError(error);
   }
-}, [routeId, isIdValid, pageInView, dispatch, setStory, showError]);
+}, [
+  routeId,
+  isIdValid,
+  currentProfile?.id,
+  dispatch,
+  router,
+  setStory,
+  showError,
+]);
 
 useIonViewWillEnter(() => {
   loadStory();
 }, [loadStory]);
-  useIonViewWillEnter(()=>{
-    loadStory()
-  },[])
   useEffect(() => {
     if (!currentProfile?.id) return;
 
@@ -885,7 +931,7 @@ const handleView = ()=>{
       resetDialog();
 
       router.push(
-        Paths.page.createRoute(effectiveId),
+        Paths.page.createRoute(routeId),
         "forward"
       );
     },
@@ -1090,7 +1136,7 @@ const handleDelete = useCallback(async () => {
         <ErrorBoundary>
           <main
             className={[
-              styles.pageShell.base,
+              styles.pageShell.base,"min-h-[100%]"
             ].join(" ")}
           >
             <header
@@ -1296,8 +1342,7 @@ const handleDelete = useCallback(async () => {
                 >
                   <EditorFooter
                     pageInView={pageInView}
-                    // routeId={routeId}
-                    // effectiveId={routeId}
+                   
                     openConfirmDeleteDialog={
                       openConfirmDeleteDialog
                     }
